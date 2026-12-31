@@ -114,9 +114,11 @@ function renderPostItems(posts){
    const like=document.createElement("button");like.type="button";like.className="secondary reaction-button";like.textContent="👍 Like ("+likes.length+")";like.onclick=()=>toggleReaction(item.id,"like");
    const heart=document.createElement("button");heart.type="button";heart.className="secondary reaction-button";heart.textContent="❤️ Heart ("+hearts.length+")";heart.onclick=()=>toggleReaction(item.id,"heart");
    const names=document.createElement("button");names.type="button";names.className="secondary reaction-button";names.textContent="Who reacted?";names.onclick=()=>{const all=[...likes,...hearts];alert(all.length?all.map(x=>(x.author_name||"Community member")+" — "+(x.reaction==="like"?"👍 Like":"❤️ Heart")).join("\n"):"No reactions yet.")};
-   bar.append(like,heart,names);card.append(bar);
    const comments=onlineComments.filter(x=>x.post_id===item.id);
-   const commentArea=document.createElement("div");commentArea.className="comments-area";
+   const commentToggle=document.createElement("button");commentToggle.type="button";commentToggle.className="secondary reaction-button";commentToggle.textContent="💬 Comment ("+comments.length+")";
+   const commentArea=document.createElement("div");commentArea.className="comments-area hidden";
+   commentToggle.onclick=()=>{const opening=commentArea.classList.contains("hidden");commentArea.classList.toggle("hidden",!opening);commentToggle.setAttribute("aria-expanded",String(opening));if(opening&&currentUser)input.focus()};
+   bar.append(like,heart,names,commentToggle);card.append(bar);
    const commentTitle=document.createElement("strong");commentTitle.textContent="Comments ("+comments.length+")";commentArea.append(commentTitle);
    comments.forEach(c=>{const line=document.createElement("div");line.className="comment-line";const content=document.createElement("span");content.textContent=(c.author_name||"Community member")+": "+c.body;line.append(content);if(currentUser&&c.user_id===currentUser.id){const remove=document.createElement("button");remove.type="button";remove.className="secondary comment-delete";remove.textContent="Delete";remove.onclick=()=>deleteOnlineComment(c.id);line.append(remove)}commentArea.append(line)});
    const form=document.createElement("div");form.className="comment-form";
