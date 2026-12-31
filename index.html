@@ -1,91 +1,75 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Afghan App</title>
+<meta name="theme-color" content="#101b2d">
+<title>Afghan App — Connect the World</title>
 <style>
-*{box-sizing:border-box}
-body{
- margin:0;
- font-family:Arial,sans-serif;
- background:#101010;
- color:white;
- text-align:center;
-}
-header{
- padding:25px;
- border-bottom:3px solid #e52b32;
-}
-.globe{
- font-size:100px;
- margin:35px 0 10px;
-}
-h1{font-size:35px}
-.colors{
- height:5px;
- background:linear-gradient(to right,#111 33%,red 33%,red 66%,green 66%);
-}
-p{color:#ccc}
-button{
- padding:13px 24px;
- margin:8px;
- border:0;
- border-radius:10px;
- font-size:16px;
- cursor:pointer;
-}
-.primary{background:#168b43;color:white}
-.white{background:white;color:#111}
-.card{
- margin:20px auto;
- padding:20px;
- max-width:450px;
- background:#222;
- border-radius:15px;
-}
+:root{--bg:#0b1423;--panel:#142238;--panel2:#1b2d46;--text:#f4f7fb;--muted:#aab8ca;--green:#168b52;--red:#d83b45;--gold:#e4b84d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,sans-serif}
+header{position:sticky;top:0;z-index:5;background:#101d30;border-bottom:1px solid #2b3b50;padding:12px 4%;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:21px}.globe{font-size:30px}.stripe{height:4px;background:linear-gradient(90deg,#111 0 33%,#d83b45 33% 66%,#168b52 66%)}
+select,input,textarea{font:inherit;color:var(--text);background:#0d192a;border:1px solid #354860;border-radius:10px;padding:11px;width:100%}
+select{width:auto;max-width:145px}.wrap{width:min(100% - 28px,850px);margin:25px auto}
+.hero{text-align:center;padding:28px 18px 34px;background:linear-gradient(145deg,#142943,#0d192a);border:1px solid #293e58;border-radius:20px}
+.hero .big{font-size:70px}.hero h1{font-size:clamp(28px,6vw,44px);margin:8px}.hero p{color:var(--muted);line-height:1.6}
+.actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:18px}
+button{border:0;border-radius:10px;padding:12px 17px;font-weight:700;cursor:pointer;background:var(--green);color:white}
+button.secondary{background:#263b55;border:1px solid #435a75}button:active{transform:scale(.98)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:18px 0}
+.card{background:var(--panel);border:1px solid #293e58;border-radius:15px;padding:17px}.card h3{margin:4px 0 8px}.card p,.muted{color:var(--muted);line-height:1.55}
+.section-title{margin:28px 0 12px}.feed{display:grid;gap:12px}.post{background:var(--panel);border:1px solid #293e58;border-radius:15px;padding:16px}.posthead{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:13px}.post p{white-space:pre-wrap;line-height:1.5}
+textarea{min-height:90px;resize:vertical;margin:8px 0}
+.notice{font-size:13px;color:#c5d0dd;background:#101d30;border-radius:10px;padding:12px;margin-top:18px}
+.hidden{display:none}.formrow{display:grid;gap:10px;margin:10px 0}
+footer{text-align:center;color:var(--muted);padding:25px;font-size:13px}
+[dir=rtl] body,[dir=rtl] .hero{text-align:right}[dir=rtl] header{flex-direction:row}
+@media(max-width:520px){header{padding:10px 14px}.brand{font-size:18px}.wrap{margin:15px auto}.hero{padding:24px 14px}}
 </style>
 </head>
 <body>
-<header>
-<h1>🌍 Afghan App</h1>
-<div class="colors"></div>
-</header>
-
-<div class="globe">🌐</div>
-
-<h1 id="welcome">Welcome to Afghan App</h1>
-<p id="description">Connect with people around the world.</p>
-
-<div class="card">
-<h2 id="features">Our Features</h2>
-<p>🌍 Global Community</p>
-<p>💬 Messaging</p>
-<p>🌐 Automatic Translation</p>
-<p>📞 Free Internet Calls (Coming Soon)</p>
-<p>🎥 Video Calls (Coming Soon)</p>
-</div>
-
-<button class="primary" onclick="setLang('en')">English</button>
-<button class="primary" onclick="setLang('ps')">پښتو</button>
-
+<header><div class="brand"><span class="globe">🌐</span><span>Afghan App</span></div><select id="language" aria-label="Choose language" onchange="setLang(this.value)"><option value="en">English</option><option value="ps">پښتو</option><option value="fa">دری</option></select></header>
+<div class="stripe"></div>
+<main class="wrap">
+<section class="hero">
+<div class="big">🌍</div>
+<h1 id="welcome">One world. Many languages. One community.</h1>
+<p id="intro">Meet people, share ideas, and connect across borders with Afghan App.</p>
+<div class="actions"><button onclick="showComposer()" id="join">Create a post</button><button class="secondary" onclick="showAbout()" id="learn">How it works</button></div>
+</section>
+<section class="grid" id="features">
+<article class="card"><h3>👥 Global community</h3><p>Discover people and build connections around the world.</p></article>
+<article class="card"><h3>📝 Share posts</h3><p>Write updates and share your thoughts with the community.</p></article>
+<article class="card"><h3>🌐 Language friendly</h3><p>Choose your preferred language for the app interface.</p></article>
+<article class="card"><h3>💬 Messaging</h3><p>Private messaging and automatic message translation are planned.</p></article>
+<article class="card"><h3>📞 Voice and video</h3><p>Internet calls and live translation are planned for a later release.</p></article>
+<article class="card"><h3>🔒 Your privacy</h3><p>This preview stores demo posts only in this browser on this device.</p></article>
+</section>
+<section id="composer" class="card hidden">
+<h2 id="shareTitle">Share something</h2>
+<textarea id="postText" maxlength="500" placeholder="What would you like to share?"></textarea>
+<div class="actions"><button onclick="publishPost()" id="publish">Publish demo post</button><button class="secondary" onclick="hideComposer()" id="cancel">Cancel</button></div>
+<p class="muted" id="localNote">Demo only: this post is saved in this browser, not shared online.</p>
+</section>
+<section><h2 class="section-title" id="feedTitle">Community demo feed</h2><div class="feed" id="feed"></div></section>
+<section class="notice" id="status">Preview version: real accounts, online sharing, private chat, translation services, and calls are not connected yet. No payment is required to view this preview.</section>
+</main>
+<footer>Afghan App · Building a connected community</footer>
 <script>
-function setLang(lang){
-if(lang==='ps'){
-document.documentElement.lang='ps';
-document.documentElement.dir='rtl';
-document.getElementById('welcome').innerText='افغان اپ ته ښه راغلاست';
-document.getElementById('description').innerText='د نړۍ له خلکو سره اړیکې ونیسئ';
-document.getElementById('features').innerText='زموږ امکانات';
-}else{
-document.documentElement.lang='en';
-document.documentElement.dir='ltr';
-document.getElementById('welcome').innerText='Welcome to Afghan App';
-document.getElementById('description').innerText='Connect with people around the world.';
-document.getElementById('features').innerText='Our Features';
-}
-}
+const words={
+en:{welcome:"One world. Many languages. One community.",intro:"Meet people, share ideas, and connect across borders with Afghan App.",join:"Create a post",learn:"How it works",share:"Share something",placeholder:"What would you like to share?",publish:"Publish demo post",cancel:"Cancel",local:"Demo only: this post is saved in this browser, not shared online.",feed:"Community demo feed",empty:"No demo posts yet. Be the first to write something!",status:"Preview version: real accounts, online sharing, private chat, translation services, and calls are not connected yet. No payment is required to view this preview.",about:"This is an early interactive preview. You can create sample posts stored only on this device. Real user accounts and online features need a secure server and database.",posted:"Demo post",features:["Global community","Discover people and build connections around the world.","Share posts","Write updates and share your thoughts with the community.","Language friendly","Choose your preferred language for the app interface.","Messaging","Private messaging and automatic message translation are planned.","Voice and video","Internet calls and live translation are planned for a later release.","Your privacy","This preview stores demo posts only in this browser on this device."]},
+ps:{welcome:"یوه نړۍ، ډېرې ژبې، یوه ټولنه.",intro:"له افغان اپ سره له نړۍ خلکو سره وپېژنئ او اړیکې جوړې کړئ.",join:"لیکنه خپره کړئ",learn:"دا څنګه کار کوي؟",share:"یو څه شریک کړئ",placeholder:"څه لیکل غواړئ؟",publish:"ازمایښتي لیکنه خپره کړئ",cancel:"لغوه",local:"یوازې ازمایښتي بڼه: لیکنه په همدې وسیله کې ساتل کېږي، انلاین نه خپرېږي.",feed:"د ټولنې ازمایښتي لیکنې",empty:"تر اوسه لیکنې نشته. لومړی لیکنه تاسو وکړئ!",status:"دا ازمایښتي نسخه ده. اصلي حسابونه، انلاین پوسټونه، شخصي پیغامونه، ژباړه او زنګونه لا نه دي فعال شوي. د لیدلو لپاره پیسې نه غواړي.",about:"دا د اپ لومړنۍ فعاله نمونه ده. ازمایښتي لیکنې یوازې ستاسو په همدې وسیله کې ساتل کېږي. اصلي حسابونه او انلاین خدمتونه خوندي سرور او ډیټابېس ته اړتیا لري.",posted:"ازمایښتي لیکنه",features:["نړیواله ټولنه","له نړۍ خلکو سره اړیکې جوړې کړئ.","لیکنې شریکول","خپل نظرونه او تازه معلومات خپاره کړئ.","د ژبو ملاتړ","د اپ لپاره خپله خوښه ژبه وټاکئ.","پیغامونه","شخصي پیغامونه او اتومات ژباړه په پلان کې دي.","غږیز او ویډیويي زنګونه","انټرنېټي زنګونه او ژوندۍ ژباړه د راتلونکو پړاوونو لپاره دي.","ستاسو محرمیت","دا نمونه یوازې په همدې وسیله کې ازمایښتي لیکنې ساتي."]},
+fa:{welcome:"یک جهان، زبان‌های بسیار، یک جامعه.",intro:"با افغان اپ با مردم جهان آشنا شوید و ارتباط برقرار کنید.",join:"نوشته ایجاد کنید",learn:"چگونه کار می‌کند؟",share:"چیزی را شریک سازید",placeholder:"چه چیزی می‌خواهید بنویسید؟",publish:"نوشته آزمایشی را نشر کنید",cancel:"لغو",local:"فقط آزمایشی: نوشته در همین مرورگر ذخیره می‌شود و آنلاین نشر نمی‌شود.",feed:"نوشته‌های آزمایشی جامعه",empty:"هنوز نوشته‌ای وجود ندارد. اولین نوشته را شما بنویسید!",status:"نسخه آزمایشی است. حساب واقعی، نشر آنلاین، پیام خصوصی، ترجمه و تماس‌ها هنوز فعال نیستند. دیدن این پیش‌نمایش رایگان است.",about:"این یک پیش‌نمایش تعاملی اولیه است. نوشته‌های نمونه فقط در همین دستگاه ذخیره می‌شوند. حساب‌های واقعی و امکانات آنلاین به سرور امن و پایگاه داده نیاز دارند.",posted:"نوشته آزمایشی",features:["جامعه جهانی","با مردم سراسر جهان ارتباط برقرار کنید.","اشتراک‌گذاری نوشته‌ها","اندیشه‌ها و خبرهای خود را شریک سازید.","پشتیبانی زبان‌ها","زبان دلخواه خود را برای برنامه انتخاب کنید.","پیام‌رسانی","پیام خصوصی و ترجمه خودکار در برنامه آینده است.","تماس صوتی و تصویری","تماس اینترنتی و ترجمه زنده برای مراحل بعدی برنامه‌ریزی شده است.","حریم خصوصی شما","این پیش‌نمایش نوشته‌های آزمایشی را فقط در همین دستگاه ذخیره می‌کند."]}}
+let lang="en";
+function setLang(v){lang=v;const w=words[v];document.documentElement.lang=v;document.documentElement.dir=v==="en"?"ltr":"rtl";document.getElementById("welcome").textContent=w.welcome;document.getElementById("intro").textContent=w.intro;document.getElementById("join").textContent=w.join;document.getElementById("learn").textContent=w.learn;document.getElementById("shareTitle").textContent=w.share;document.getElementById("postText").placeholder=w.placeholder;document.getElementById("publish").textContent=w.publish;document.getElementById("cancel").textContent=w.cancel;document.getElementById("localNote").textContent=w.local;document.getElementById("feedTitle").textContent=w.feed;document.getElementById("status").textContent=w.status;document.querySelectorAll("#features .card").forEach((c,i)=>{c.querySelector("h3").textContent=w.features[i*2];c.querySelector("p").textContent=w.features[i*2+1]});renderPosts()}
+function readPosts(){try{return JSON.parse(localStorage.getItem("afghan-demo-posts")||"[]")}catch(e){return []}}
+function renderPosts(){const root=document.getElementById("feed"),posts=readPosts();root.innerHTML="";if(!posts.length){const p=document.createElement("p");p.className="muted";p.textContent=words[lang].empty;root.appendChild(p);return}posts.slice().reverse().forEach(item=>{const card=document.createElement("article");card.className="post";const head=document.createElement("div");head.className="posthead";const label=document.createElement("strong");label.textContent=words[lang].posted;const date=document.createElement("span");date.textContent=item.date;const body=document.createElement("p");body.textContent=item.text;head.append(label,date);card.append(head,body);root.appendChild(card)})}
+function showComposer(){document.getElementById("composer").classList.remove("hidden");document.getElementById("postText").focus()}
+function hideComposer(){document.getElementById("composer").classList.add("hidden")}
+function publishPost(){const field=document.getElementById("postText"),value=field.value.trim();if(!value){field.focus();return}const posts=readPosts();posts.push({text:value,date:new Date().toLocaleString()});try{localStorage.setItem("afghan-demo-posts",JSON.stringify(posts));field.value="";hideComposer();renderPosts()}catch(e){alert("Could not save this demo post in this browser.")}}
+function showAbout(){alert(words[lang].about)}
+renderPosts();
 </script>
 </body>
 </html>
