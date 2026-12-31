@@ -53,8 +53,8 @@ footer{text-align:center;color:var(--muted);padding:25px;font-size:13px}
 <section class="card" id="accountBox">
 <h2 id="accountTitle">Your account</h2>
 <p class="muted" id="accountHint">Create a free account or sign in to publish posts online.</p>
-<div class="formrow"><input id="email" type="email" autocomplete="email" placeholder="Email address"><input id="password" type="password" autocomplete="new-password" placeholder="Password (at least 6 characters)"></div>
-<div class="actions"><button onclick="signUp()" id="signupBtn">Create account</button><button class="secondary" onclick="signIn()" id="signinBtn">Sign in</button><button class="secondary hidden" onclick="signOut()" id="signoutBtn">Sign out</button></div>
+<div class="formrow hidden" id="accountFields"><input id="email" type="email" autocomplete="email" placeholder="Email address"><input id="password" type="password" autocomplete="current-password" placeholder="Password"></div>
+<div class="actions"><button class="secondary" onclick="openSignInFields()" id="signinBtn">Sign in</button><button class="secondary hidden" onclick="signOut()" id="signoutBtn">Sign out</button></div>
 <p class="muted" id="accountStatus" aria-live="polite">Connecting to the account service…</p>
 </section>
 <section id="composer" class="card">
@@ -83,11 +83,17 @@ async function ensureSignedIn(){
  try{const {data,error}=await supabaseClient.auth.getUser();if(error)throw error;currentUser=data.user||null;return !!currentUser}
  catch(e){console.error("Could not verify sign-in",e);currentUser=null;return false}
 }
+function openSignInFields(){
+ const fields=document.getElementById("accountFields");
+ fields.classList.remove("hidden");
+ document.getElementById("signinBtn").onclick=signIn;
+ document.getElementById("accountStatus").textContent="Enter your email and password, then tap Sign in.";
+ document.getElementById("email").focus();
+}
 function openSignInPanel(){
  const panel=document.getElementById("menuPanel"),button=document.getElementById("menuButton");
  panel.classList.remove("hidden");button.setAttribute("aria-expanded","true");button.textContent="✕ Close";
- setAccountStatus("Please sign in to comment. Enter your email and password above.");
- document.getElementById("email").focus();
+ openSignInFields();
 }
 const words={
 en:{welcome:"One world. Many languages. One community.",intro:"Meet people, share ideas, and connect across borders with Afghan App.",join:"Create a post",learn:"How it works",share:"Share something",placeholder:"What would you like to share?",publish:"Publish demo post",cancel:"Cancel",local:"Demo only: this post is saved in this browser, not shared online.",feed:"Community demo feed",empty:"No demo posts yet. Be the first to write something!",status:"Preview version: real accounts, online sharing, private chat, translation services, and calls are not connected yet. No payment is required to view this preview.",about:"This is an early interactive preview. You can create sample posts stored only on this device. Real user accounts and online features need a secure server and database.",posted:"Demo post",features:["Global community","Discover people and build connections around the world.","Share posts","Write updates and share your thoughts with the community.","Language friendly","Choose your preferred language for the app interface.","Messaging","Private messaging and automatic message translation are planned.","Voice and video","Internet calls and live translation are planned for a later release.","Your privacy","This preview stores demo posts only in this browser on this device."]},
@@ -168,7 +174,7 @@ async function loadOnlinePosts(){if(!supabaseClient)return;const {data,error}=aw
 function setAccountStatus(message){document.getElementById("accountStatus").textContent=message;updateAccountButton()}
 function updateAccountButton(){}
 function toggleMenu(){const panel=document.getElementById("menuPanel");const button=document.getElementById("menuButton");if(!panel||!button)return;const opening=panel.classList.contains("hidden");panel.classList.toggle("hidden",!opening);button.setAttribute("aria-expanded",String(opening));button.textContent=opening?"✕ Close":"☰ Menu";}
-async function refreshAccount(){if(!supabaseClient){currentUser=null;setAccountStatus("Account service did not load. Please check your internet connection and reload.");return}const {data}=await supabaseClient.auth.getUser();currentUser=data.user||null;updateAccountButton();document.getElementById("signupBtn").classList.toggle("hidden",!!currentUser);document.getElementById("signinBtn").classList.toggle("hidden",!!currentUser);document.getElementById("signoutBtn").classList.toggle("hidden",!currentUser);setAccountStatus(currentUser?"Signed in: "+currentUser.email:"Not signed in. Sign in to publish online.");if(currentUser)loadOnlinePosts()}
+async function refreshAccount(){if(!supabaseClient){currentUser=null;setAccountStatus("Account service did not load. Please check your internet connection and reload.");return}const {data}=await supabaseClient.auth.getUser();currentUser=data.user||null;updateAccountButton();document.getElementById("signinBtn").classList.toggle("hidden",!!currentUser);document.getElementById("signoutBtn").classList.toggle("hidden",!currentUser);if(currentUser){document.getElementById("accountFields").classList.add("hidden");setAccountStatus("Signed in: "+currentUser.email)}else{document.getElementById("accountFields").classList.add("hidden");document.getElementById("signinBtn").onclick=openSignInFields;setAccountStatus("Not signed in. Tap Sign in to continue.")}if(currentUser)loadOnlinePosts()}
 async function signUp(){if(!supabaseClient){setAccountStatus("Account service is unavailable. Reload the page and try again.");return}const email=document.getElementById("email").value.trim(),password=document.getElementById("password").value;if(!email||password.length<6){setAccountStatus("Enter a valid email and a password with at least 6 characters.");return}setAccountStatus("Creating your account…");try{const {data,error}=await supabaseClient.auth.signUp({email,password,options:{data:{display_name:email.split("@")[0]}}});if(error){setAccountStatus("Sign-up error: "+error.message);return}await refreshAccount();setAccountStatus(data.session?"Account created. You are signed in.":"Account created. Email confirmation is still enabled in Supabase; turn it off there for direct sign-in without a code.")}catch(e){setAccountStatus("Connection error: "+(e.message||"Please try again."))}}
 async function signIn(){if(!supabaseClient){setAccountStatus("Account service is unavailable. Reload the page and try again.");return}const email=document.getElementById("email").value.trim(),password=document.getElementById("password").value;if(!email||!password){setAccountStatus("Enter your email and password.");return}setAccountStatus("Signing in…");try{const {error}=await supabaseClient.auth.signInWithPassword({email,password});await refreshAccount();if(error)setAccountStatus("Sign-in error: "+error.message);else setAccountStatus("Signed in successfully.")}catch(e){setAccountStatus("Connection error: "+(e.message||"Please try again."))}}
 async function signOut(){if(!supabaseClient){setAccountStatus("Account service is unavailable.");return}await supabaseClient.auth.signOut();await refreshAccount();loadOnlinePosts()}
