@@ -1,0 +1,91 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Afghan App</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ font-family:Arial,sans-serif;
+ background:#101010;
+ color:white;
+ text-align:center;
+}
+header{
+ padding:25px;
+ border-bottom:3px solid #e52b32;
+}
+.globe{
+ font-size:100px;
+ margin:35px 0 10px;
+}
+h1{font-size:35px}
+.colors{
+ height:5px;
+ background:linear-gradient(to right,#111 33%,red 33%,red 66%,green 66%);
+}
+p{color:#ccc}
+button{
+ padding:13px 24px;
+ margin:8px;
+ border:0;
+ border-radius:10px;
+ font-size:16px;
+ cursor:pointer;
+}
+.primary{background:#168b43;color:white}
+.white{background:white;color:#111}
+.card{
+ margin:20px auto;
+ padding:20px;
+ max-width:450px;
+ background:#222;
+ border-radius:15px;
+}
+</style>
+</head>
+<body>
+<header>
+<h1>🌍 Afghan App</h1>
+<div class="colors"></div>
+</header>
+
+<div class="globe">🌐</div>
+
+<h1 id="welcome">Welcome to Afghan App</h1>
+<p id="description">Connect with people around the world.</p>
+
+<div class="card">
+<h2 id="features">Our Features</h2>
+<p>🌍 Global Community</p>
+<p>💬 Messaging</p>
+<p>🌐 Automatic Translation</p>
+<p>📞 Free Internet Calls (Coming Soon)</p>
+<p>🎥 Video Calls (Coming Soon)</p>
+</div>
+
+<button class="primary" onclick="setLang('en')">English</button>
+<button class="primary" onclick="setLang('ps')">پښتو</button>
+
+<script>
+function setLang(lang){
+if(lang==='ps'){
+document.documentElement.lang='ps';
+document.documentElement.dir='rtl';
+document.getElementById('welcome').innerText='افغان اپ ته ښه راغلاست';
+document.getElementById('description').innerText='د نړۍ له خلکو سره اړیکې ونیسئ';
+document.getElementById('features').innerText='زموږ امکانات';
+}else{
+document.documentElement.lang='en';
+document.documentElement.dir='ltr';
+document.getElementById('welcome').innerText='Welcome to Afghan App';
+document.getElementById('description').innerText='Connect with people around the world.';
+document.getElementById('features').innerText='Our Features';
+}
+}
+</script>
+</body>
+</html>
