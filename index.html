@@ -78,6 +78,17 @@ const SUPABASE_PUBLISHABLE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiO
 let supabaseClient = null;
 try { if (window.supabase && window.supabase.createClient) supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY); } catch (e) { console.error("Supabase initialization failed", e); }
 let currentUser = null;
+async function ensureSignedIn(){
+ if(!supabaseClient)return false;
+ try{const {data,error}=await supabaseClient.auth.getUser();if(error)throw error;currentUser=data.user||null;return !!currentUser}
+ catch(e){console.error("Could not verify sign-in",e);currentUser=null;return false}
+}
+function openSignInPanel(){
+ const panel=document.getElementById("menuPanel"),button=document.getElementById("menuButton");
+ panel.classList.remove("hidden");button.setAttribute("aria-expanded","true");button.textContent="✕ Close";
+ setAccountStatus("Please sign in to comment. Enter your email and password above.");
+ document.getElementById("email").focus();
+}
 const words={
 en:{welcome:"One world. Many languages. One community.",intro:"Meet people, share ideas, and connect across borders with Afghan App.",join:"Create a post",learn:"How it works",share:"Share something",placeholder:"What would you like to share?",publish:"Publish demo post",cancel:"Cancel",local:"Demo only: this post is saved in this browser, not shared online.",feed:"Community demo feed",empty:"No demo posts yet. Be the first to write something!",status:"Preview version: real accounts, online sharing, private chat, translation services, and calls are not connected yet. No payment is required to view this preview.",about:"This is an early interactive preview. You can create sample posts stored only on this device. Real user accounts and online features need a secure server and database.",posted:"Demo post",features:["Global community","Discover people and build connections around the world.","Share posts","Write updates and share your thoughts with the community.","Language friendly","Choose your preferred language for the app interface.","Messaging","Private messaging and automatic message translation are planned.","Voice and video","Internet calls and live translation are planned for a later release.","Your privacy","This preview stores demo posts only in this browser on this device."]},
 ps:{welcome:"یوه نړۍ، ډېرې ژبې، یوه ټولنه.",intro:"له افغان اپ سره له نړۍ خلکو سره وپېژنئ او اړیکې جوړې کړئ.",join:"لیکنه خپره کړئ",learn:"دا څنګه کار کوي؟",share:"یو څه شریک کړئ",placeholder:"څه لیکل غواړئ؟",publish:"ازمایښتي لیکنه خپره کړئ",cancel:"لغوه",local:"یوازې ازمایښتي بڼه: لیکنه په همدې وسیله کې ساتل کېږي، انلاین نه خپرېږي.",feed:"د ټولنې ازمایښتي لیکنې",empty:"تر اوسه لیکنې نشته. لومړی لیکنه تاسو وکړئ!",status:"دا ازمایښتي نسخه ده. اصلي حسابونه، انلاین پوسټونه، شخصي پیغامونه، ژباړه او زنګونه لا نه دي فعال شوي. د لیدلو لپاره پیسې نه غواړي.",about:"دا د اپ لومړنۍ فعاله نمونه ده. ازمایښتي لیکنې یوازې ستاسو په همدې وسیله کې ساتل کېږي. اصلي حسابونه او انلاین خدمتونه خوندي سرور او ډیټابېس ته اړتیا لري.",posted:"ازمایښتي لیکنه",features:["نړیواله ټولنه","له نړۍ خلکو سره اړیکې جوړې کړئ.","لیکنې شریکول","خپل نظرونه او تازه معلومات خپاره کړئ.","د ژبو ملاتړ","د اپ لپاره خپله خوښه ژبه وټاکئ.","پیغامونه","شخصي پیغامونه او اتومات ژباړه په پلان کې دي.","غږیز او ویډیويي زنګونه","انټرنېټي زنګونه او ژوندۍ ژباړه د راتلونکو پړاوونو لپاره دي.","ستاسو محرمیت","دا نمونه یوازې په همدې وسیله کې ازمایښتي لیکنې ساتي."]},
@@ -115,11 +126,11 @@ function renderPostItems(posts){
    const heart=document.createElement("button");heart.type="button";heart.className="secondary reaction-button";heart.textContent="❤️ Heart ("+hearts.length+")";heart.onclick=()=>toggleReaction(item.id,"heart");
    const names=document.createElement("button");names.type="button";names.className="secondary reaction-button";names.textContent="Who reacted?";names.onclick=()=>{const all=[...likes,...hearts];alert(all.length?all.map(x=>(x.author_name||"Community member")+" — "+(x.reaction==="like"?"👍 Like":"❤️ Heart")).join("\n"):"No reactions yet.")};
    const comments=onlineComments.filter(x=>x.post_id===item.id);
-   const commentToggle=document.createElement("button");commentToggle.type="button";commentToggle.className="secondary reaction-button";commentToggle.textContent="💬 Comment ("+comments.length+")";commentToggle.setAttribute("aria-expanded","false");
+   const commentToggle=document.createElement("button");commentToggle.type="button";commentToggle.className="secondary reaction-button";commentToggle.textContent="💬 Comments ("+comments.length+")";commentToggle.setAttribute("aria-expanded","false");
    const commentArea=document.createElement("div");commentArea.className="comments-area";commentArea.hidden=true;
    const form=document.createElement("div");form.className="comment-form";
    const input=document.createElement("input");input.type="text";input.maxLength=1000;input.placeholder="Write a comment…";
-   const send=document.createElement("button");send.type="button";send.textContent="Send";send.onclick=async()=>{if(!currentUser){alert("Please sign in to comment.");return}await addOnlineComment(item.id,input.value)};
+   const send=document.createElement("button");send.type="button";send.textContent="Send";send.onclick=async()=>{send.disabled=true;try{if(!await ensureSignedIn()){openSignInPanel();return}await addOnlineComment(item.id,input.value);input.value=""}finally{send.disabled=false}};
    form.append(input,send);commentArea.append(form);
    const commentList=document.createElement("div");commentList.className="comment-list";
    comments.forEach(c=>{const line=document.createElement("div");line.className="comment-line";const content=document.createElement("span");content.textContent=(c.author_name||"Community member")+": "+c.body;line.append(content);if(currentUser&&c.user_id===currentUser.id){const remove=document.createElement("button");remove.type="button";remove.className="secondary comment-delete";remove.textContent="Delete";remove.onclick=()=>deleteOnlineComment(c.id);line.append(remove)}commentList.append(line)});
@@ -133,7 +144,7 @@ function renderPostItems(posts){
 }
 async function toggleReaction(postId,reaction){
  if(!supabaseClient){alert("Connection is not ready. Please reload the page.");return}
- if(!currentUser){alert("Please sign in to use Like and Heart.");document.getElementById("menuPanel").classList.remove("hidden");document.getElementById("menuButton").setAttribute("aria-expanded","true");return}
+ if(!await ensureSignedIn()){openSignInPanel();return}
  try{
   const existing=onlineReactions.find(x=>x.post_id===postId&&x.user_id===currentUser.id&&x.reaction===reaction);
   if(existing){const {error}=await supabaseClient.from("post_reactions").delete().eq("id",existing.id);if(error)throw error}
@@ -142,7 +153,7 @@ async function toggleReaction(postId,reaction){
  }catch(error){alert("Reaction failed: "+(error.message||"Please try again."))}
 }
 async function addOnlineComment(postId,value){
- const body=value.trim();if(!body)return;if(!currentUser){alert("Please sign in to comment.");return}
+ const body=value.trim();if(!body)return;if(!await ensureSignedIn()){openSignInPanel();return}
  const authorName=currentUser.user_metadata?.display_name||currentUser.email?.split("@")[0]||"Community member";
  const {error}=await supabaseClient.from("post_comments").insert({post_id:postId,user_id:currentUser.id,body,author_name:authorName});
  if(error){alert("Could not add comment: "+error.message);return}await loadOnlinePosts()
