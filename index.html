@@ -22,14 +22,14 @@ button.secondary{background:#263b55;border:1px solid #435a75}button:active{trans
 .section-title{margin:28px 0 12px}.feed{display:grid;gap:12px}.post{background:var(--panel);border:1px solid #293e58;border-radius:15px;padding:16px}.posthead{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:13px}.post p{white-space:pre-wrap;line-height:1.5}
 textarea{min-height:90px;resize:vertical;margin:8px 0}
 .notice{font-size:13px;color:#c5d0dd;background:#101d30;border-radius:10px;padding:12px;margin-top:18px}
-.hidden{display:none}.formrow{display:grid;gap:10px;margin:10px 0}
+.hidden{display:none}.formrow{display:grid;gap:10px;margin:10px 0}.topControls{display:flex;align-items:center;gap:8px}.topControls button{padding:9px 12px}.menuPanel{margin-top:14px;padding:14px;border:1px solid #354860;border-radius:15px;background:#101d30}@media(max-width:520px){.topControls{gap:5px}.topControls button{padding:8px 9px;font-size:12px}select{max-width:90px}}
 footer{text-align:center;color:var(--muted);padding:25px;font-size:13px}
 [dir=rtl] body,[dir=rtl] .hero{text-align:right}[dir=rtl] header{flex-direction:row}
 @media(max-width:520px){header{padding:10px 14px}.brand{font-size:18px}.wrap{margin:15px auto}.hero{padding:24px 14px}}
 </style>
 </head>
 <body>
-<header><div class="brand"><span class="globe">🌐</span><span>Afghan App</span></div><select id="language" aria-label="Choose language" onchange="setLang(this.value)"><option value="en">English</option><option value="ps">پښتو</option><option value="fa">دری</option></select></header>
+<header><div class="brand"><span class="globe">🌐</span><span>Afghan App</span></div><div class="topControls"><button class="secondary" id="menuButton" onclick="toggleMenu()">☰ Menu</button><button id="accountButton" onclick="toggleAccount()">Sign in</button><select id="language" aria-label="Choose language" onchange="setLang(this.value)"><option value="en">English</option><option value="ps">پښتو</option><option value="fa">دری</option></select></div></header>
 <div class="stripe"></div>
 <main class="wrap">
 <section class="hero">
@@ -47,7 +47,7 @@ footer{text-align:center;color:var(--muted);padding:25px;font-size:13px}
 <article class="card"><h3>🔒 Your privacy</h3><p>This preview stores demo posts only in this browser on this device.</p></article>
 </section>
 
-<section class="card" id="accountBox">
+<section class="card hidden" id="accountBox">
 <h2 id="accountTitle">Your account</h2>
 <p class="muted" id="accountHint">Create a free account or sign in to publish posts online.</p>
 <div class="formrow"><input id="email" type="email" autocomplete="email" placeholder="Email address"><input id="password" type="password" autocomplete="new-password" placeholder="Password (at least 6 characters)"></div>
@@ -61,7 +61,7 @@ footer{text-align:center;color:var(--muted);padding:25px;font-size:13px}
 <div class="actions"><button onclick="publishPost()" id="publish">Publish demo post</button><button class="secondary" onclick="hideComposer()" id="cancel">Cancel</button></div>
 <p class="muted" id="localNote">Sign in to publish online. If you are not signed in, this remains a local demo post.</p>
 </section>
-<section><h2 class="section-title" id="feedTitle">Community demo feed</h2><div class="feed" id="feed"></div></section>
+<section id="feedSection"><h2 class="section-title" id="feedTitle">Community demo feed</h2><div class="feed" id="feed"></div></section>
 <section class="notice" id="status">Preview version: real accounts, online sharing, private chat, translation services, and calls are not connected yet. No payment is required to view this preview.</section>
 </main>
 <footer>Afghan App · Building a connected community</footer>
@@ -81,16 +81,17 @@ function readPosts(){try{return JSON.parse(localStorage.getItem("afghan-demo-pos
 function renderPostItems(posts){const root=document.getElementById("feed");root.innerHTML="";if(!posts.length){const p=document.createElement("p");p.className="muted";p.textContent=words[lang].empty;root.appendChild(p);return}posts.slice().reverse().forEach(item=>{const card=document.createElement("article");card.className="post";const head=document.createElement("div");head.className="posthead";const label=document.createElement("strong");label.textContent=item.author||words[lang].posted;const date=document.createElement("span");date.textContent=item.date;const body=document.createElement("p");body.textContent=item.text;head.append(label,date);card.append(head,body);root.appendChild(card)})}
 function renderPosts(){renderPostItems(readPosts())}
 async function loadOnlinePosts(){const {data,error}=await supabaseClient.from("posts").select("body,created_at,profiles(display_name)").order("created_at",{ascending:false}).limit(30);if(error){renderPosts();return}const items=(data||[]).map(p=>({text:p.body,date:new Date(p.created_at).toLocaleString(),author:p.profiles?.display_name||"Afghan App member"}));renderPostItems(items)}
-function setAccountStatus(message){document.getElementById("accountStatus").textContent=message}
-async function refreshAccount(){const {data}=await supabaseClient.auth.getUser();currentUser=data.user||null;document.getElementById("signupBtn").classList.toggle("hidden",!!currentUser);document.getElementById("signinBtn").classList.toggle("hidden",!!currentUser);document.getElementById("signoutBtn").classList.toggle("hidden",!currentUser);setAccountStatus(currentUser?"Signed in: "+currentUser.email:"Not signed in. Sign in to publish online.");if(currentUser)loadOnlinePosts()}
+function setAccountStatus(message){document.getElementById("accountStatus").textContent=message;updateAccountButton()}\nfunction updateAccountButton(){const b=document.getElementById("accountButton");if(b)b.textContent=currentUser?"Account ✓":"Sign in"}\nfunction toggleAccount(){const box=document.getElementById("accountBox");box.classList.toggle("hidden");if(!box.classList.contains("hidden"))box.scrollIntoView({behavior:"smooth",block:"start"})}\nfunction toggleMenu(){const panel=document.getElementById("menuPanel");panel.classList.toggle("hidden");if(!panel.classList.contains("hidden"))panel.scrollIntoView({behavior:"smooth",block:"start"})}
+async function refreshAccount(){const {data}=await supabaseClient.auth.getUser();currentUser=data.user||null;updateAccountButton();document.getElementById("signupBtn").classList.toggle("hidden",!!currentUser);document.getElementById("signinBtn").classList.toggle("hidden",!!currentUser);document.getElementById("signoutBtn").classList.toggle("hidden",!currentUser);setAccountStatus(currentUser?"Signed in: "+currentUser.email:"Not signed in. Sign in to publish online.");if(currentUser)loadOnlinePosts()}
 async function signUp(){const email=document.getElementById("email").value.trim(),password=document.getElementById("password").value;if(!email||password.length<6){setAccountStatus("Enter a valid email and a password with at least 6 characters.");return}setAccountStatus("Creating your account…");try{const {data,error}=await supabaseClient.auth.signUp({email,password,options:{data:{display_name:email.split("@")[0]}}});if(error){setAccountStatus("Sign-up error: "+error.message);return}await refreshAccount();setAccountStatus(data.session?"Account created. You are signed in.":"Account created. Email confirmation is still enabled in Supabase; turn it off there for direct sign-in without a code.")}catch(e){setAccountStatus("Connection error: "+(e.message||"Please try again."))}}
 async function signIn(){const email=document.getElementById("email").value.trim(),password=document.getElementById("password").value;if(!email||!password){setAccountStatus("Enter your email and password.");return}setAccountStatus("Signing in…");try{const {error}=await supabaseClient.auth.signInWithPassword({email,password});await refreshAccount();if(error)setAccountStatus("Sign-in error: "+error.message);else setAccountStatus("Signed in successfully.")}catch(e){setAccountStatus("Connection error: "+(e.message||"Please try again."))}}
 async function signOut(){await supabaseClient.auth.signOut();await refreshAccount();loadOnlinePosts()}
 supabaseClient.auth.onAuthStateChange(()=>{setTimeout(refreshAccount,0)})
-function showComposer(){document.getElementById("composer").classList.remove("hidden");document.getElementById("postText").focus()}
+function showComposer(){document.getElementById("menuPanel").classList.remove("hidden");document.getElementById("composer").classList.remove("hidden");document.getElementById("postText").focus()}
 function hideComposer(){document.getElementById("composer").classList.add("hidden")}
 async function publishPost(){const field=document.getElementById("postText"),value=field.value.trim();if(!value){field.focus();return}if(currentUser){const {error}=await supabaseClient.from("posts").insert({user_id:currentUser.id,body:value});if(error){alert("Could not publish online: "+error.message);return}field.value="";hideComposer();await loadOnlinePosts();return}const posts=readPosts();posts.push({text:value,date:new Date().toLocaleString()});try{localStorage.setItem("afghan-demo-posts",JSON.stringify(posts));field.value="";hideComposer();renderPosts()}catch(e){alert("Could not save this demo post in this browser.")}}
 function showAbout(){alert(words[lang].about)}
+const menuPanel=document.createElement("div");menuPanel.id="menuPanel";menuPanel.className="menuPanel hidden";const main=document.querySelector("main.wrap");main.querySelector(".hero").insertAdjacentElement("afterend",menuPanel);["features","composer","feedSection","status"].forEach(id=>{const el=document.getElementById(id);if(el)menuPanel.appendChild(el)});
 renderPosts();
 refreshAccount();
 </script>
