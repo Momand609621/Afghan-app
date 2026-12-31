@@ -117,7 +117,6 @@ function renderPostItems(posts){
    const comments=onlineComments.filter(x=>x.post_id===item.id);
    const commentToggle=document.createElement("button");commentToggle.type="button";commentToggle.className="secondary reaction-button";commentToggle.textContent="💬 Comment ("+comments.length+")";
    const commentArea=document.createElement("div");commentArea.className="comments-area hidden";
-   commentToggle.onclick=()=>{const opening=commentArea.classList.contains("hidden");commentArea.classList.toggle("hidden",!opening);commentToggle.setAttribute("aria-expanded",String(opening));if(opening&&currentUser)input.focus()};
    bar.append(like,heart,names,commentToggle);card.append(bar);
    const commentTitle=document.createElement("strong");commentTitle.textContent="Comments ("+comments.length+")";commentArea.append(commentTitle);
    comments.forEach(c=>{const line=document.createElement("div");line.className="comment-line";const content=document.createElement("span");content.textContent=(c.author_name||"Community member")+": "+c.body;line.append(content);if(currentUser&&c.user_id===currentUser.id){const remove=document.createElement("button");remove.type="button";remove.className="secondary comment-delete";remove.textContent="Delete";remove.onclick=()=>deleteOnlineComment(c.id);line.append(remove)}commentArea.append(line)});
@@ -125,16 +124,21 @@ function renderPostItems(posts){
    const input=document.createElement("input");input.type="text";input.maxLength=1000;input.placeholder=currentUser?"Write a comment…":"Sign in to comment";input.disabled=!currentUser;
    const send=document.createElement("button");send.type="button";send.textContent="Comment";send.disabled=!currentUser;send.onclick=()=>addOnlineComment(item.id,input.value);
    form.append(input,send);commentArea.append(form);card.append(commentArea);
+   commentToggle.setAttribute("aria-expanded","false");
+   commentToggle.onclick=()=>{const opening=commentArea.classList.contains("hidden");if(opening){commentArea.classList.remove("hidden");commentToggle.setAttribute("aria-expanded","true");if(currentUser)input.focus();else input.placeholder="Please sign in above to write a comment";}else{commentArea.classList.add("hidden");commentToggle.setAttribute("aria-expanded","false");}};
   }
   root.appendChild(card)
  })
 }
 async function toggleReaction(postId,reaction){
- if(!currentUser){alert("Please sign in to react.");return}
- const existing=onlineReactions.find(x=>x.post_id===postId&&x.user_id===currentUser.id&&x.reaction===reaction);
- if(existing){const {error}=await supabaseClient.from("post_reactions").delete().eq("id",existing.id);if(error){alert("Could not remove reaction: "+error.message);return}}
- else{const authorName=currentUser.user_metadata?.display_name||currentUser.email?.split("@")[0]||"Community member";const {error}=await supabaseClient.from("post_reactions").insert({post_id:postId,user_id:currentUser.id,reaction,author_name:authorName});if(error){alert("Could not add reaction: "+error.message);return}}
- await loadOnlinePosts()
+ if(!supabaseClient){alert("Connection is not ready. Please reload the page.");return}
+ if(!currentUser){alert("Please sign in to use Like and Heart.");document.getElementById("menuPanel").classList.remove("hidden");document.getElementById("menuButton").setAttribute("aria-expanded","true");return}
+ try{
+  const existing=onlineReactions.find(x=>x.post_id===postId&&x.user_id===currentUser.id&&x.reaction===reaction);
+  if(existing){const {error}=await supabaseClient.from("post_reactions").delete().eq("id",existing.id);if(error)throw error}
+  else{const authorName=currentUser.user_metadata?.display_name||currentUser.email?.split("@")[0]||"Community member";const {error}=await supabaseClient.from("post_reactions").insert({post_id:postId,user_id:currentUser.id,reaction,author_name:authorName});if(error)throw error}
+  await loadOnlinePosts()
+ }catch(error){alert("Reaction failed: "+(error.message||"Please try again."))}
 }
 async function addOnlineComment(postId,value){
  const body=value.trim();if(!body)return;if(!currentUser){alert("Please sign in to comment.");return}
