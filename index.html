@@ -56,16 +56,16 @@ footer{text-align:center;color:var(--muted);padding:25px;font-size:13px}
 <div class="actions"><button onclick="signUp()" id="signupBtn">Create account</button><button class="secondary" onclick="signIn()" id="signinBtn">Sign in</button><button class="secondary hidden" onclick="signOut()" id="signoutBtn">Sign out</button></div>
 <p class="muted" id="accountStatus" aria-live="polite">Connecting to the account service…</p>
 </section>
+</div>
 
-<section id="composer" class="card hidden">
-<h2 id="shareTitle">Share something</h2>
-<textarea id="postText" maxlength="500" placeholder="What would you like to share?"></textarea>
+<section id="composer" class="card">
+<h2 id="shareTitle">Share with the community</h2>
+<textarea id="postText" maxlength="500" placeholder="What would you like to share with everyone?"></textarea>
 <div class="actions"><button onclick="publishPost()" id="publish">Publish demo post</button><button class="secondary" onclick="hideComposer()" id="cancel">Cancel</button></div>
 <p class="muted" id="localNote">Sign in to publish online. If you are not signed in, this remains a local demo post.</p>
 </section>
-<section id="feedSection"><h2 class="section-title" id="feedTitle">Community demo feed</h2><div class="feed" id="feed"></div></section>
-<section class="notice" id="status">Preview version: real accounts, online sharing, private chat, translation services, and calls are not connected yet. No payment is required to view this preview.</section>
-</div>
+<section id="feedSection"><h2 class="section-title" id="feedTitle">Community feed</h2><div class="feed" id="feed"></div></section>
+<section class="notice" id="status">Posts you create while signed in can be shared online when the community database is configured. Posts created while signed out are saved only on this device.</section>
 </main>
 <footer>Afghan App · Building a connected community</footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -100,6 +100,7 @@ function showAbout(){alert(words[lang].about)}
 
 renderPosts();
 refreshAccount();
+if(supabaseClient) loadOnlinePosts();
 </script>
 </body>
 </html>
