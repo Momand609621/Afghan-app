@@ -54,7 +54,7 @@ footer{text-align:center;color:var(--muted);padding:25px;font-size:13px}
 <h2 id="accountTitle">Your account</h2>
 <p class="muted" id="accountHint">Create a free account or sign in to publish posts online.</p>
 <div class="formrow hidden" id="accountFields"><input id="email" type="email" autocomplete="email" placeholder="Email address"><input id="password" type="password" autocomplete="current-password" placeholder="Password"></div>
-<div class="actions"><button class="secondary" onclick="openSignInFields()" id="signinBtn">Sign in</button><button class="secondary hidden" onclick="signOut()" id="signoutBtn">Sign out</button></div>
+<div class="actions"><button class="secondary" onclick="openSignInFields()" id="signinBtn">Sign in</button><button class="secondary hidden" onclick="cancelSignInFields()" id="cancelSigninBtn">Cancel</button><button class="secondary hidden" onclick="signOut()" id="signoutBtn">Sign out</button></div>
 <p class="muted" id="accountStatus" aria-live="polite">Connecting to the account service…</p>
 </section>
 <section id="composer" class="card">
@@ -86,9 +86,19 @@ async function ensureSignedIn(){
 function openSignInFields(){
  const fields=document.getElementById("accountFields");
  fields.classList.remove("hidden");
- document.getElementById("signinBtn").onclick=signIn;
+ document.getElementById("signinBtn").classList.add("hidden");
+ document.getElementById("cancelSigninBtn").classList.remove("hidden");
  document.getElementById("accountStatus").textContent="Enter your email and password, then tap Sign in.";
  document.getElementById("email").focus();
+}
+function cancelSignInFields(){
+ document.getElementById("accountFields").classList.add("hidden");
+ document.getElementById("cancelSigninBtn").classList.add("hidden");
+ document.getElementById("signinBtn").classList.remove("hidden");
+ document.getElementById("signinBtn").onclick=openSignInFields;
+ document.getElementById("accountStatus").textContent="Not signed in. Tap Sign in to continue.";
+ document.getElementById("email").value="";
+ document.getElementById("password").value="";
 }
 function openSignInPanel(){
  const panel=document.getElementById("menuPanel"),button=document.getElementById("menuButton");
@@ -174,7 +184,7 @@ async function loadOnlinePosts(){if(!supabaseClient)return;const {data,error}=aw
 function setAccountStatus(message){document.getElementById("accountStatus").textContent=message;updateAccountButton()}
 function updateAccountButton(){}
 function toggleMenu(){const panel=document.getElementById("menuPanel");const button=document.getElementById("menuButton");if(!panel||!button)return;const opening=panel.classList.contains("hidden");panel.classList.toggle("hidden",!opening);button.setAttribute("aria-expanded",String(opening));button.textContent=opening?"✕ Close":"☰ Menu";}
-async function refreshAccount(){if(!supabaseClient){currentUser=null;setAccountStatus("Account service did not load. Please check your internet connection and reload.");return}const {data}=await supabaseClient.auth.getUser();currentUser=data.user||null;updateAccountButton();document.getElementById("signinBtn").classList.toggle("hidden",!!currentUser);document.getElementById("signoutBtn").classList.toggle("hidden",!currentUser);if(currentUser){document.getElementById("accountFields").classList.add("hidden");setAccountStatus("Signed in: "+currentUser.email)}else{document.getElementById("accountFields").classList.add("hidden");document.getElementById("signinBtn").onclick=openSignInFields;setAccountStatus("Not signed in. Tap Sign in to continue.")}if(currentUser)loadOnlinePosts()}
+async function refreshAccount(){if(!supabaseClient){currentUser=null;setAccountStatus("Account service did not load. Please check your internet connection and reload.");return}const {data}=await supabaseClient.auth.getUser();currentUser=data.user||null;updateAccountButton();document.getElementById("signinBtn").classList.toggle("hidden",!!currentUser);document.getElementById("signoutBtn").classList.toggle("hidden",!currentUser);if(currentUser){document.getElementById("accountFields").classList.add("hidden");document.getElementById("cancelSigninBtn").classList.add("hidden");setAccountStatus("Signed in: "+currentUser.email)}else{document.getElementById("accountFields").classList.add("hidden");document.getElementById("cancelSigninBtn").classList.add("hidden");document.getElementById("signinBtn").classList.remove("hidden");document.getElementById("signinBtn").onclick=openSignInFields;setAccountStatus("Not signed in. Tap Sign in to continue.")}if(currentUser)loadOnlinePosts()}
 async function signUp(){if(!supabaseClient){setAccountStatus("Account service is unavailable. Reload the page and try again.");return}const email=document.getElementById("email").value.trim(),password=document.getElementById("password").value;if(!email||password.length<6){setAccountStatus("Enter a valid email and a password with at least 6 characters.");return}setAccountStatus("Creating your account…");try{const {data,error}=await supabaseClient.auth.signUp({email,password,options:{data:{display_name:email.split("@")[0]}}});if(error){setAccountStatus("Sign-up error: "+error.message);return}await refreshAccount();setAccountStatus(data.session?"Account created. You are signed in.":"Account created. Email confirmation is still enabled in Supabase; turn it off there for direct sign-in without a code.")}catch(e){setAccountStatus("Connection error: "+(e.message||"Please try again."))}}
 async function signIn(){if(!supabaseClient){setAccountStatus("Account service is unavailable. Reload the page and try again.");return}const email=document.getElementById("email").value.trim(),password=document.getElementById("password").value;if(!email||!password){setAccountStatus("Enter your email and password.");return}setAccountStatus("Signing in…");try{const {error}=await supabaseClient.auth.signInWithPassword({email,password});await refreshAccount();if(error)setAccountStatus("Sign-in error: "+error.message);else setAccountStatus("Signed in successfully.")}catch(e){setAccountStatus("Connection error: "+(e.message||"Please try again."))}}
 async function signOut(){if(!supabaseClient){setAccountStatus("Account service is unavailable.");return}await supabaseClient.auth.signOut();await refreshAccount();loadOnlinePosts()}
