@@ -27,7 +27,7 @@ textarea{min-height:42px;height:42px;max-height:90px;resize:none;overflow-y:auto
 footer{text-align:center;color:var(--muted);padding:25px;font-size:13px}
 [dir=rtl] body,[dir=rtl] .hero{text-align:right}[dir=rtl] header{flex-direction:row}
 @media(max-width:520px){header{padding:10px 14px}.brand{font-size:18px}.wrap{margin:15px auto}.hero{padding:24px 14px}}
-</style>
+[hidden]{display:none!important}\n</style>
 </head>
 <body>
 <header><div class="brand"><span class="globe">🌐</span><span>Afghan App</span></div><div class="topControls"><button class="secondary" id="menuButton" type="button" aria-expanded="false" aria-controls="menuPanel" onclick="toggleMenu()">☰ Menu</button></div></header>
@@ -116,7 +116,7 @@ function renderPostItems(posts){
    const names=document.createElement("button");names.type="button";names.className="secondary reaction-button";names.textContent="Who reacted?";names.onclick=()=>{const all=[...likes,...hearts];alert(all.length?all.map(x=>(x.author_name||"Community member")+" — "+(x.reaction==="like"?"👍 Like":"❤️ Heart")).join("\n"):"No reactions yet.")};
    const comments=onlineComments.filter(x=>x.post_id===item.id);
    const commentToggle=document.createElement("button");commentToggle.type="button";commentToggle.className="secondary reaction-button";commentToggle.textContent="💬 Comment ("+comments.length+")";commentToggle.setAttribute("aria-expanded","false");
-   const commentArea=document.createElement("div");commentArea.className="comments-area";commentArea.style.display="none";
+   const commentArea=document.createElement("div");commentArea.className="comments-area";commentArea.hidden=true;
    const form=document.createElement("div");form.className="comment-form";
    const input=document.createElement("input");input.type="text";input.maxLength=1000;input.placeholder="Write a comment…";
    const send=document.createElement("button");send.type="button";send.textContent="Send";send.onclick=async()=>{if(!currentUser){alert("Please sign in to comment.");return}await addOnlineComment(item.id,input.value)};
@@ -126,7 +126,7 @@ function renderPostItems(posts){
    if(comments.length){const title=document.createElement("strong");title.textContent="Comments ("+comments.length+")";commentList.prepend(title)}
    commentArea.append(commentList);
    bar.append(like,heart,names,commentToggle);card.append(bar,commentArea);
-   commentToggle.onclick=()=>{const opening=commentArea.style.display==="none";commentArea.style.display=opening?"block":"none";commentToggle.setAttribute("aria-expanded",String(opening));if(opening)input.focus()};
+   commentToggle.onclick=()=>{const opening=commentArea.hidden;commentArea.hidden=!opening;commentToggle.setAttribute("aria-expanded",String(opening));if(opening)input.focus()};
   }
   root.appendChild(card)
  })
