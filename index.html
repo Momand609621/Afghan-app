@@ -21,6 +21,7 @@ button.secondary{background:#263b55;border:1px solid #435a75}button:active{trans
 .card{background:var(--panel);border:1px solid #293e58;border-radius:15px;padding:17px}.card h3{margin:4px 0 8px}.card p,.muted{color:var(--muted);line-height:1.55}
 .section-title{margin:28px 0 12px}.feed{display:grid;gap:12px}.post{background:var(--panel);border:1px solid #293e58;border-radius:15px;padding:16px}.posthead{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--muted);font-size:13px}.post-menu{position:relative}.post-menu summary{list-style:none;cursor:pointer;border:1px solid #435a75;background:#263b55;color:#fff;border-radius:9px;padding:5px 11px;font-size:20px;font-weight:700;line-height:1.1}.post-menu summary::-webkit-details-marker{display:none}.post-menu .post-option:first-of-type{margin-top:4px}.post-menu button{min-width:100px}.post-menu .post-option{display:block;position:relative;white-space:nowrap;width:100%;text-align:left;border-radius:0;padding:9px 12px;background:#263b55;border:0;border-bottom:1px solid #435a75}.post-menu{position:relative}.post-menu[open]{z-index:4}.post-menu .post-option:last-child{border-radius:0 0 9px 9px}.post-menu .delete-post{background:#7e2932}.post p{white-space:pre-wrap;line-height:1.5}.post-image{display:block;width:100%;max-height:560px;object-fit:contain;border-radius:12px;margin-top:10px;background:#0d192a}.image-tools{margin-top:8px}#postImage{display:none!important}.image-pick{display:inline-block;padding:10px 14px;border-radius:10px;border:1px solid #435a75;background:#263b55;color:#fff;font-weight:700;cursor:pointer}.image-preview img{display:block;width:100%;max-height:240px;object-fit:contain;margin-top:10px;border-radius:10px}.image-preview button{margin-top:8px}
 textarea{min-height:42px;height:42px;max-height:90px;resize:none;overflow-y:auto;margin:8px 0;transition:height .15s,min-height .15s}textarea.expanded{min-height:76px;height:76px}
+.reaction-bar{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 8px}.reaction-button{padding:8px 11px;font-size:13px}.comments-area{border-top:1px solid #354860;margin-top:12px;padding-top:10px}.comment-line{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:7px 0;border-bottom:1px solid #293e58;font-size:14px}.comment-line span{overflow-wrap:anywhere}.comment-delete{padding:5px 8px;font-size:12px;background:#7e2932}.comment-form{display:flex;gap:8px;margin-top:10px}.comment-form input{min-width:0;flex:1}.comment-form button{white-space:nowrap;padding:10px 12px}.comment-form button:disabled{opacity:.5;cursor:not-allowed}
 .notice{font-size:13px;color:#c5d0dd;background:#101d30;border-radius:10px;padding:12px;margin-top:18px}
 .hidden{display:none}.formrow{display:grid;gap:10px;margin:10px 0}.topControls{display:flex;align-items:center;gap:8px}.topControls button{padding:9px 12px}.menuPanel{margin-top:14px;padding:14px;border:1px solid #354860;border-radius:15px;background:#101d30}@media(max-width:520px){.topControls{gap:5px}.topControls button{padding:8px 9px;font-size:12px}select{max-width:90px}}
 footer{text-align:center;color:var(--muted);padding:25px;font-size:13px}
@@ -87,9 +88,65 @@ function readPosts(){try{return JSON.parse(localStorage.getItem("afghan-demo-pos
 function readSavedPosts(){try{return JSON.parse(localStorage.getItem("afghan-saved-posts")||"[]")}catch(e){return []}}
 async function copyPost(item){const text=[item.text||"",item.image_url||""].filter(Boolean).join("\n");try{await navigator.clipboard.writeText(text);alert("Post copied.")}catch(e){prompt("Copy this post:",text)}}
 function savePost(item){const saved=readSavedPosts();const key=item.id||item.date+"|"+item.text+"|"+item.image_url;const exists=saved.some(p=>(p.id||p.date+"|"+p.text+"|"+p.image_url)===key);const next=exists?saved.filter(p=>(p.id||p.date+"|"+p.text+"|"+p.image_url)!==key):[...saved,{...item,saved_at:new Date().toISOString()}];localStorage.setItem("afghan-saved-posts",JSON.stringify(next));alert(exists?"Removed from saved posts.":"Post saved on this device.")}
-function renderPostItems(posts){const root=document.getElementById("feed");root.innerHTML="";if(!posts.length){const p=document.createElement("p");p.className="muted";p.textContent=words[lang].empty;root.appendChild(p);return}posts.slice().reverse().forEach(item=>{const card=document.createElement("article");card.className="post";const head=document.createElement("div");head.className="posthead";const label=document.createElement("strong");label.textContent=item.author||words[lang].posted;const date=document.createElement("span");date.textContent=item.date||"";head.append(label,date);const menu=document.createElement("details");menu.className="post-menu";const toggle=document.createElement("summary");toggle.textContent="⋯";toggle.setAttribute("aria-label","Post options");menu.append(toggle);const copy=document.createElement("button");copy.type="button";copy.className="secondary post-option";copy.textContent="Copy";copy.onclick=()=>{menu.open=false;copyPost(item)};const save=document.createElement("button");save.type="button";save.className="secondary post-option";save.textContent="Save";save.onclick=()=>{menu.open=false;savePost(item)};menu.append(copy,save);if(currentUser&&item.user_id===currentUser.id&&item.id){const del=document.createElement("button");del.type="button";del.className="secondary post-option delete-post";del.textContent="Delete";del.onclick=()=>{menu.open=false;deleteOnlinePost(item.id,item.image_url)};menu.append(del)}head.append(menu);card.append(head);if(item.text){const body=document.createElement("p");body.textContent=item.text;card.append(body)}if(item.image_url){const img=document.createElement("img");img.className="post-image";img.src=item.image_url;img.alt="Shared photo";img.loading="lazy";card.append(img)}root.appendChild(card)})}
+let onlineReactions=[];
+let onlineComments=[];
+function renderPostItems(posts){
+ const root=document.getElementById("feed");root.innerHTML="";
+ if(!posts.length){const p=document.createElement("p");p.className="muted";p.textContent=words[lang].empty;root.appendChild(p);return}
+ posts.slice().reverse().forEach(item=>{
+  const card=document.createElement("article");card.className="post";
+  const head=document.createElement("div");head.className="posthead";
+  const label=document.createElement("strong");label.textContent=item.author||words[lang].posted;
+  const date=document.createElement("span");date.textContent=item.date||"";
+  head.append(label,date);
+  const menu=document.createElement("details");menu.className="post-menu";
+  const toggle=document.createElement("summary");toggle.textContent="⋯";toggle.setAttribute("aria-label","Post options");menu.append(toggle);
+  const copy=document.createElement("button");copy.type="button";copy.className="secondary post-option";copy.textContent="Copy";copy.onclick=()=>{menu.open=false;copyPost(item)};
+  const save=document.createElement("button");save.type="button";save.className="secondary post-option";save.textContent="Save";save.onclick=()=>{menu.open=false;savePost(item)};menu.append(copy,save);
+  if(currentUser&&item.user_id===currentUser.id&&item.id){const del=document.createElement("button");del.type="button";del.className="secondary post-option delete-post";del.textContent="Delete";del.onclick=()=>{menu.open=false;deleteOnlinePost(item.id,item.image_url)};menu.append(del)}
+  head.append(menu);card.append(head);
+  if(item.text){const body=document.createElement("p");body.textContent=item.text;card.append(body)}
+  if(item.image_url){const img=document.createElement("img");img.className="post-image";img.src=item.image_url;img.alt="Shared photo";img.loading="lazy";card.append(img)}
+  if(item.id){
+   const reactions=onlineReactions.filter(x=>x.post_id===item.id);
+   const likes=reactions.filter(x=>x.reaction==="like"), hearts=reactions.filter(x=>x.reaction==="heart");
+   const bar=document.createElement("div");bar.className="reaction-bar";
+   const like=document.createElement("button");like.type="button";like.className="secondary reaction-button";like.textContent="👍 Like ("+likes.length+")";like.onclick=()=>toggleReaction(item.id,"like");
+   const heart=document.createElement("button");heart.type="button";heart.className="secondary reaction-button";heart.textContent="❤️ Heart ("+hearts.length+")";heart.onclick=()=>toggleReaction(item.id,"heart");
+   const names=document.createElement("button");names.type="button";names.className="secondary reaction-button";names.textContent="Who reacted?";names.onclick=()=>{const all=[...likes,...hearts];alert(all.length?all.map(x=>(x.author_name||"Community member")+" — "+(x.reaction==="like"?"👍 Like":"❤️ Heart")).join("\n"):"No reactions yet.")};
+   bar.append(like,heart,names);card.append(bar);
+   const comments=onlineComments.filter(x=>x.post_id===item.id);
+   const commentArea=document.createElement("div");commentArea.className="comments-area";
+   const commentTitle=document.createElement("strong");commentTitle.textContent="Comments ("+comments.length+")";commentArea.append(commentTitle);
+   comments.forEach(c=>{const line=document.createElement("div");line.className="comment-line";const content=document.createElement("span");content.textContent=(c.author_name||"Community member")+": "+c.body;line.append(content);if(currentUser&&c.user_id===currentUser.id){const remove=document.createElement("button");remove.type="button";remove.className="secondary comment-delete";remove.textContent="Delete";remove.onclick=()=>deleteOnlineComment(c.id);line.append(remove)}commentArea.append(line)});
+   const form=document.createElement("div");form.className="comment-form";
+   const input=document.createElement("input");input.type="text";input.maxLength=1000;input.placeholder=currentUser?"Write a comment…":"Sign in to comment";input.disabled=!currentUser;
+   const send=document.createElement("button");send.type="button";send.textContent="Comment";send.disabled=!currentUser;send.onclick=()=>addOnlineComment(item.id,input.value);
+   form.append(input,send);commentArea.append(form);card.append(commentArea);
+  }
+  root.appendChild(card)
+ })
+}
+async function toggleReaction(postId,reaction){
+ if(!currentUser){alert("Please sign in to react.");return}
+ const existing=onlineReactions.find(x=>x.post_id===postId&&x.user_id===currentUser.id&&x.reaction===reaction);
+ if(existing){const {error}=await supabaseClient.from("post_reactions").delete().eq("id",existing.id);if(error){alert("Could not remove reaction: "+error.message);return}}
+ else{const authorName=currentUser.user_metadata?.display_name||currentUser.email?.split("@")[0]||"Community member";const {error}=await supabaseClient.from("post_reactions").insert({post_id:postId,user_id:currentUser.id,reaction,author_name:authorName});if(error){alert("Could not add reaction: "+error.message);return}}
+ await loadOnlinePosts()
+}
+async function addOnlineComment(postId,value){
+ const body=value.trim();if(!body)return;if(!currentUser){alert("Please sign in to comment.");return}
+ const authorName=currentUser.user_metadata?.display_name||currentUser.email?.split("@")[0]||"Community member";
+ const {error}=await supabaseClient.from("post_comments").insert({post_id:postId,user_id:currentUser.id,body,author_name:authorName});
+ if(error){alert("Could not add comment: "+error.message);return}await loadOnlinePosts()
+}
+async function deleteOnlineComment(id){
+ if(!currentUser||!confirm("Delete this comment?"))return;
+ const {error}=await supabaseClient.from("post_comments").delete().eq("id",id).eq("user_id",currentUser.id);
+ if(error){alert("Could not delete comment: "+error.message);return}await loadOnlinePosts()
+}
 function renderPosts(){renderPostItems(readPosts())}
-async function loadOnlinePosts(){const {data,error}=await supabaseClient.from("posts").select("id,user_id,body,created_at,author_name,image_url").order("created_at",{ascending:false}).limit(30);if(error){renderPosts();return}const items=(data||[]).map(p=>({id:p.id,user_id:p.user_id,text:p.body||"",date:new Date(p.created_at).toLocaleString(),author:p.author_name||"Afghan App member",image_url:p.image_url||""}));renderPostItems(items)}
+async function loadOnlinePosts(){if(!supabaseClient)return;const {data,error}=await supabaseClient.from("posts").select("id,user_id,body,created_at,author_name,image_url").order("created_at",{ascending:false}).limit(30);if(error){console.error("Could not load posts",error);renderPosts();return}const items=(data||[]).map(p=>({id:p.id,user_id:p.user_id,text:p.body||"",date:new Date(p.created_at).toLocaleString(),author:p.author_name||"Afghan App member",image_url:p.image_url||""}));const ids=items.map(p=>p.id);onlineReactions=[];onlineComments=[];if(ids.length){const [rr,cc]=await Promise.all([supabaseClient.from("post_reactions").select("id,post_id,user_id,reaction,author_name").in("post_id",ids),supabaseClient.from("post_comments").select("id,post_id,user_id,body,author_name,created_at").in("post_id",ids).order("created_at",{ascending:true})]);if(rr.error)console.error("Could not load reactions",rr.error);else onlineReactions=rr.data||[];if(cc.error)console.error("Could not load comments",cc.error);else onlineComments=cc.data||[]}renderPostItems(items)}
 function setAccountStatus(message){document.getElementById("accountStatus").textContent=message;updateAccountButton()}
 function updateAccountButton(){}
 function toggleMenu(){const panel=document.getElementById("menuPanel");const button=document.getElementById("menuButton");if(!panel||!button)return;const opening=panel.classList.contains("hidden");panel.classList.toggle("hidden",!opening);button.setAttribute("aria-expanded",String(opening));button.textContent=opening?"✕ Close":"☰ Menu";}
