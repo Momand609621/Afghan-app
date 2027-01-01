@@ -384,14 +384,32 @@ async function deleteOnlineComment(id){
 function renderPosts(){renderPostItems(readPosts())}
 async function loadOnlinePosts(){if(!supabaseClient)return;const {data,error}=await supabaseClient.from("posts").select("id,user_id,body,created_at,author_name,image_url").order("created_at",{ascending:false}).limit(30);if(error){console.error("Could not load posts",error);renderPosts();return}const items=(data||[]).map(p=>({id:p.id,user_id:p.user_id,text:p.body||"",date:new Date(p.created_at).toLocaleString(),author:p.author_name||"Afghan App member",image_url:p.image_url||""}));const ids=items.map(p=>p.id);onlineReactions=[];onlineComments=[];if(ids.length){const [rr,cc]=await Promise.all([supabaseClient.from("post_reactions").select("id,post_id,user_id,reaction,author_name").in("post_id",ids),supabaseClient.from("post_comments").select("id,post_id,user_id,body,author_name,created_at").in("post_id",ids).order("created_at",{ascending:true})]);if(rr.error)console.error("Could not load reactions",rr.error);else onlineReactions=rr.data||[];if(cc.error)console.error("Could not load comments",cc.error);else onlineComments=cc.data||[]}renderPostItems(items)}
 
+async function cleanupMyExpiredStories(){
+ if(!currentUser||!supabaseClient)return;
+ const now=new Date().toISOString();
+ const {data:expired,error}=await supabaseClient.from("stories").select("id,image_url").eq("user_id",currentUser.id).lte("expires_at",now);
+ if(error){console.warn("Expired story cleanup needs the owner-read policy",error);return}
+ for(const story of expired||[]){
+  const marker="/storage/v1/object/public/stories/";
+  const at=(story.image_url||"").indexOf(marker);
+  if(at>=0){
+   const path=decodeURIComponent(story.image_url.slice(at+marker.length).split("?")[0]);
+   const {error:removeError}=await supabaseClient.storage.from("stories").remove([path]);
+   if(removeError){console.warn("Could not remove expired story image",removeError);continue}
+  }
+  const {error:deleteError}=await supabaseClient.from("stories").delete().eq("id",story.id).eq("user_id",currentUser.id);
+  if(deleteError)console.warn("Could not remove expired story record",deleteError);
+ }
+}
 async function loadStories(){
  const list=document.getElementById("storiesList"),status=document.getElementById("storiesStatus");
  if(!list||!supabaseClient)return;
  const addButton=list.querySelector(".story-add");
  list.innerHTML="";
  if(addButton)list.appendChild(addButton);
+ if(currentUser)await cleanupMyExpiredStories();
  const {data,error}=await supabaseClient.from("stories").select("id,user_id,author_name,image_url,caption,created_at,expires_at").gt("expires_at",new Date().toISOString()).order("created_at",{ascending:false}).limit(40);
- if(error){status.textContent="Stories setup needed";console.warn("Stories are not available yet",error);return}
+ if(error){status.textContent="Stories could not load";console.error("Stories load failed",error);return}
  const stories=data||[];
  status.textContent=stories.length?stories.length+" active stories":"Be the first to share";
  stories.forEach(story=>{
@@ -410,22 +428,27 @@ function openStoryViewer(story){
 }
 function closeStoryViewer(){const viewer=document.getElementById("storyViewer");viewer.hidden=true;document.getElementById("storyViewerImage").removeAttribute("src")}
 async function publishStory(event){
- const file=event.target.files&&event.target.files[0];event.target.value="";
+ const input=event.target,file=input.files&&input.files[0];input.value="";
  if(!file)return;
  if(!currentUser||!supabaseClient){alert("Please sign in before adding a story.");openSignInPanel();return}
  if(!file.type.startsWith("image/")){alert("Please choose an image for your story.");return}
  if(file.size>8*1024*1024){alert("Please choose an image smaller than 8 MB.");return}
+ const status=document.getElementById("storiesStatus");
+ status.textContent="Uploading story…";
  const caption=(prompt("Add a caption to your story (optional):")||"").trim().slice(0,300);
  const ext=(file.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"")||"jpg";
  const path=currentUser.id+"/"+Date.now()+"."+ext;
- const {error:uploadError}=await supabaseClient.storage.from("stories").upload(path,file,{cacheControl:"3600",upsert:false,contentType:file.type});
- if(uploadError){alert("Story photo upload failed: "+uploadError.message);return}
- const imageUrl=supabaseClient.storage.from("stories").getPublicUrl(path).data.publicUrl;
- const authorName=currentUser.user_metadata?.display_name||currentUser.email?.split("@")[0]||"Community member";
- const expiresAt=new Date(Date.now()+24*60*60*1000).toISOString();
- const {error}=await supabaseClient.from("stories").insert({user_id:currentUser.id,author_name:authorName,image_url:imageUrl,caption,expires_at:expiresAt});
- if(error){alert("Could not publish story: "+error.message);return}
- await loadStories();
+ try{
+  const {error:uploadError}=await supabaseClient.storage.from("stories").upload(path,file,{cacheControl:"3600",upsert:false,contentType:file.type});
+  if(uploadError){status.textContent="Story upload failed";alert("Story photo upload failed: "+uploadError.message);return}
+  const imageUrl=supabaseClient.storage.from("stories").getPublicUrl(path).data.publicUrl;
+  const authorName=currentUser.user_metadata?.display_name||currentUser.email?.split("@")[0]||"Community member";
+  const expiresAt=new Date(Date.now()+24*60*60*1000).toISOString();
+  const {error}=await supabaseClient.from("stories").insert({user_id:currentUser.id,author_name:authorName,image_url:imageUrl,caption,expires_at:expiresAt});
+  if(error){await supabaseClient.storage.from("stories").remove([path]);status.textContent="Story could not be saved";alert("Could not publish story: "+error.message);return}
+  status.textContent="Story published";
+  await loadStories();
+ }catch(e){status.textContent="Story upload failed";alert("Story error: "+(e.message||"Please try again."))}
 }
 
 function setAccountStatus(message){document.getElementById("accountStatus").textContent=message;updateAccountButton()}
