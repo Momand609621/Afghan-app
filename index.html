@@ -517,6 +517,12 @@ body.global-design button:hover{filter:brightness(1.08)}
   .story-tile:not(.story-add) .story-thumb{width:104px!important;height:104px!important}
 }
 
+
+/* Long-press story actions */
+.story-actions{position:fixed;z-index:50;display:flex;gap:6px;padding:8px;background:#101d30;border:1px solid #60748c;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+.story-actions button{font-size:13px;padding:9px 11px;white-space:nowrap}
+.story-actions .story-delete-action{background:#9f303b}
+
 </style>
 </head>
 <body>
@@ -777,9 +783,31 @@ async function loadStories(){
   const img=document.createElement("img");img.src=story.image_url;img.alt="";img.loading="lazy";thumb.appendChild(img);
   const name=document.createElement("span");name.className="story-name";name.textContent=story.author_name||"Community member";
   thumb.appendChild(name);
-  tile.append(thumb);tile.onclick=()=>openStoryViewer(story);list.appendChild(tile);
+  tile.append(thumb);
+  let holdTimer=null,actionOpened=false;
+  tile.addEventListener("pointerdown",()=>{actionOpened=false;holdTimer=setTimeout(()=>{actionOpened=true;showStoryActions(story,tile)},550)});
+  ["pointerup","pointerleave","pointercancel"].forEach(type=>tile.addEventListener(type,()=>{if(holdTimer)clearTimeout(holdTimer)}));
+  tile.addEventListener("contextmenu",e=>{e.preventDefault();actionOpened=true;showStoryActions(story,tile)});
+  tile.onclick=()=>{if(!actionOpened)openStoryViewer(story);actionOpened=false};
+  list.appendChild(tile);
  });
 }
+
+function closeStoryActions(){document.querySelectorAll(".story-actions").forEach(el=>el.remove())}
+function showStoryActions(story,tile){
+ closeStoryActions();
+ const menu=document.createElement("div");menu.className="story-actions";
+ const save=document.createElement("button");save.type="button";save.textContent="Save";
+ save.onclick=async e=>{e.stopPropagation();try{const response=await fetch(story.image_url);if(!response.ok)throw new Error("Could not download image");const blob=await response.blob();const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="story-"+story.id+".jpg";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500)}catch(err){window.open(story.image_url,"_blank")}closeStoryActions()};
+ const del=document.createElement("button");del.type="button";del.textContent="Delete";del.className="story-delete-action";
+ del.onclick=async e=>{e.stopPropagation();if(!currentUser||currentUser.id!==story.user_id){alert("You can delete only your own story.");return}if(!confirm("Delete this story?"))return;const marker="/storage/v1/object/public/stories/";const at=(story.image_url||"").indexOf(marker);if(at>=0){const path=decodeURIComponent(story.image_url.slice(at+marker.length).split("?")[0]);const {error:removeError}=await supabaseClient.storage.from("stories").remove([path]);if(removeError){alert("Could not delete story photo: "+removeError.message);return}}const {error}=await supabaseClient.from("stories").delete().eq("id",story.id).eq("user_id",currentUser.id);if(error){alert("Could not delete story: "+error.message);return}closeStoryActions();await loadStories()};
+ const copy=document.createElement("button");copy.type="button";copy.textContent="Copy";
+ copy.onclick=async e=>{e.stopPropagation();try{await navigator.clipboard.writeText(story.image_url);alert("Story image link copied.")}catch(err){prompt("Copy story image link:",story.image_url)}closeStoryActions()};
+ menu.append(save,del,copy);document.body.appendChild(menu);
+ const rect=tile.getBoundingClientRect();menu.style.left=Math.max(8,Math.min(rect.left,window.innerWidth-menu.offsetWidth-8))+"px";menu.style.top=Math.max(8,Math.min(rect.bottom+6,window.innerHeight-menu.offsetHeight-8))+"px";
+ setTimeout(()=>document.addEventListener("pointerdown",function outside(e){if(!menu.contains(e.target)){closeStoryActions();document.removeEventListener("pointerdown",outside)}},{once:true}),0);
+}
+
 function openStoryViewer(story){
  const viewer=document.getElementById("storyViewer");
  document.getElementById("storyViewerImage").src=story.image_url;
