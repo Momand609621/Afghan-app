@@ -468,6 +468,55 @@ body.global-design button:hover{filter:brightness(1.08)}
   #storiesSection .story-tile{flex-basis:116px!important;width:116px!important;min-width:116px!important;height:158px!important}
 }
 
+
+/* Story-only adjustment: keep Add Story button unchanged; remove green surround and enlarge photo tiles */
+.stories-section{
+  width:calc(100% + 16px)!important;
+  margin:0 -8px!important;
+  padding:6px 0!important;
+  background:#101d30!important;
+  border:0!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+}
+.stories-list{
+  width:100%!important;
+  margin:0!important;
+  padding:4px 8px 8px!important;
+  gap:8px!important;
+  background:#101d30!important;
+}
+.story-tile:not(.story-add){
+  flex:0 0 104px!important;
+  width:104px!important;
+  padding:0!important;
+  background:transparent!important;
+  border:0!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+  transform:none!important;
+}
+.story-tile:not(.story-add) .story-thumb{
+  width:100px!important;
+  height:100px!important;
+  margin:0 auto 3px!important;
+  padding:0!important;
+  background:transparent!important;
+  border-radius:8px!important;
+  box-shadow:none!important;
+}
+.story-tile:not(.story-add) .story-thumb img{
+  width:100%!important;
+  height:100%!important;
+  border:0!important;
+  border-radius:8px!important;
+}
+@media(max-width:520px){
+  .stories-section{width:calc(100% + 16px)!important;margin:0 -8px!important;padding:5px 0!important}
+  .story-tile:not(.story-add){flex-basis:108px!important;width:108px!important}
+  .story-tile:not(.story-add) .story-thumb{width:104px!important;height:104px!important}
+}
+
 </style>
 </head>
 <body>
