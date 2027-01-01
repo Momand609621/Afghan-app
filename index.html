@@ -603,6 +603,20 @@ header .brand{min-width:0;flex-wrap:nowrap}
 @media(prefers-reduced-motion:reduce){.app-orbit-logo .orbit-ring{animation:none!important}}
 @media(max-width:520px){.app-orbit-logo{width:40px;height:40px;flex-basis:40px}.app-orbit-logo .orbit-ball{font-size:25px;width:30px;height:30px}.app-orbit-logo .orbit-ring{width:38px;height:18px}.app-orbit-logo .orbit-red{width:42px;height:22px}.app-orbit-logo .orbit-green{width:35px;height:25px}}
 
+.story-add .story-thumb{position:relative;display:grid;place-items:center;overflow:hidden;background:linear-gradient(145deg,#06145f,#0b267e)!important}
+.story-add .story-thumb:after{content:"+";position:absolute;right:3px;bottom:3px;width:27px;height:27px;border-radius:50%;display:grid;place-items:center;background:#172b43;color:#fff;font-size:22px;border:2px solid #fff;z-index:5;box-shadow:0 2px 8px #0008}
+.story-globe{position:relative;width:82%;height:82%;display:grid;place-items:center;isolation:isolate}
+.story-globe-ball{position:relative;z-index:2;font-size:clamp(36px,10vw,54px);line-height:1;filter:drop-shadow(0 2px 3px #0008)}
+.story-orbit{position:absolute;left:50%;top:50%;width:100%;height:52%;border:5px solid transparent;border-radius:50%;transform:translate(-50%,-50%) rotate(-30deg);pointer-events:none}
+.story-orbit-black{border-top-color:#050505;border-bottom-color:#050505;animation:story-orbit-a 3s linear infinite}
+.story-orbit-red{width:108%;height:60%;border-left-color:#ef233c;border-right-color:#ef233c;animation:story-orbit-b 2.5s linear infinite}
+.story-orbit-green{width:92%;height:68%;border-top-color:#20b45b;border-bottom-color:#20b45b;animation:story-orbit-a 3.5s linear infinite}
+@keyframes story-orbit-a{from{transform:translate(-50%,-50%) rotate(-30deg)}to{transform:translate(-50%,-50%) rotate(330deg)}}
+@keyframes story-orbit-b{from{transform:translate(-50%,-50%) rotate(60deg)}to{transform:translate(-50%,-50%) rotate(-300deg)}}
+.story-add.has-cover .story-globe{display:none}
+.story-add.has-cover .story-thumb img{display:block;position:absolute;inset:0;z-index:1}
+@media(prefers-reduced-motion:reduce){.story-orbit{animation:none!important}}
+
 </style>
 </head>
 <body>
@@ -699,7 +713,7 @@ header .brand{min-width:0;flex-wrap:nowrap}
 <section class="stories-section" id="storiesSection" aria-label="Community stories">
  <div class="stories-heading"><h2>⭕ Stories / سټورۍ</h2><span id="storiesStatus" class="story-empty">Stories from the community</span></div>
  <div class="stories-list" id="storiesList">
-  <button type="button" class="story-tile story-add" onclick="document.getElementById('storyFile').click()"><span class="story-thumb"><img id="storyAddCover" alt=""><span class="story-cover-camera" role="button" aria-label="Set my photo" onclick="event.stopPropagation();document.getElementById('storyCoverFile').click()">Set my photo</span></span><span class="story-name">Add story</span></button>
+  <button type="button" class="story-tile story-add" onclick="document.getElementById('storyFile').click()"><span class="story-thumb"><img id="storyAddCover" alt=""><span class="story-globe" aria-hidden="true"><span class="story-orbit story-orbit-black"></span><span class="story-orbit story-orbit-red"></span><span class="story-orbit story-orbit-green"></span><span class="story-globe-ball">🌍</span></span><span class="story-cover-camera" role="button" aria-label="Set my photo" onclick="event.stopPropagation();document.getElementById('storyCoverFile').click()">Set my photo</span></span><span class="story-name">Add story</span></button>
  </div>
  
  <input id="storyFile" type="file" accept="image/*" hidden onchange="publishStory(event)">
