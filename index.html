@@ -993,14 +993,36 @@ async function openStoryViewer(story){
  activeReactionStory=story;
  const viewer=document.getElementById("storyViewer");
  const storyImg=document.getElementById("storyViewerImage"),storyVideo=document.getElementById("storyViewerVideo");
- storyImg.classList.toggle("hidden",isVideoMedia(story.image_url));storyVideo.classList.toggle("hidden",!isVideoMedia(story.image_url));
- if(isVideoMedia(story.image_url)){storyImg.removeAttribute("src");storyVideo.pause();storyVideo.src=story.image_url;storyVideo.currentTime=0;storyVideo.muted=false;storyVideo.loop=true;storyVideo.autoplay=true;storyVideo.playsInline=true;storyVideo.removeAttribute("muted");storyVideo.setAttribute("autoplay","");storyVideo.load();document.getElementById("storySoundBtn").classList.remove("hidden");storyVideo.play().catch(()=>{document.getElementById("storySoundBtn").classList.remove("hidden")})}else{storyVideo.pause();storyVideo.removeAttribute("src");storyImg.src=story.image_url}
+ const isVideo=isVideoMedia(story.image_url);
+ storyImg.classList.toggle("hidden",isVideo);storyVideo.classList.toggle("hidden",!isVideo);
  document.getElementById("storyViewerAuthor").textContent=story.author_name||"Community member";
  document.getElementById("storyViewerCaption").textContent=story.caption||"";
+ // Show the viewer before attempting playback; iOS Safari may reject play() while its parent is hidden.
  viewer.hidden=false;
+ if(isVideo){
+  storyImg.removeAttribute("src");
+  storyVideo.pause();storyVideo.removeAttribute("muted");storyVideo.muted=false;storyVideo.defaultMuted=false;storyVideo.volume=1;
+  storyVideo.loop=true;storyVideo.autoplay=false;storyVideo.playsInline=true;
+  storyVideo.setAttribute("playsinline","");storyVideo.setAttribute("webkit-playsinline","");
+  storyVideo.controls=true;storyVideo.src=story.image_url;storyVideo.load();
+  const soundBtn=document.getElementById("storySoundBtn");
+  soundBtn.classList.remove("hidden");soundBtn.textContent="🔊 Tap to play with sound";
+  // The story-tile tap is the user's gesture. Try audible playback now that the video is visible.
+  const attempt=storyVideo.play();
+  if(attempt&&typeof attempt.then==="function")attempt.then(()=>{soundBtn.classList.add("hidden")}).catch(()=>{soundBtn.classList.remove("hidden")});
+ }else{
+  storyVideo.pause();storyVideo.removeAttribute("src");storyImg.src=story.image_url;
+  document.getElementById("storySoundBtn").classList.add("hidden");
+ }
  await refreshStoryReactions();
 }
-function enableStorySound(){const v=document.getElementById("storyViewerVideo");if(!v)return;v.muted=false;v.removeAttribute("muted");v.volume=1;v.play().catch(e=>console.warn("Story playback needs a tap",e));document.getElementById("storySoundBtn").classList.add("hidden")}
+async function enableStorySound(){
+ const v=document.getElementById("storyViewerVideo"),btn=document.getElementById("storySoundBtn");
+ if(!v||!v.src)return;
+ v.pause();v.muted=false;v.defaultMuted=false;v.removeAttribute("muted");v.volume=1;
+ try{await v.play();btn.classList.add("hidden")}
+ catch(e){console.warn("iOS could not start audible story playback",e);btn.classList.remove("hidden");btn.textContent="🔊 Tap video controls to enable sound"}
+}
 function closeStoryViewer(){const viewer=document.getElementById("storyViewer");viewer.hidden=true;document.getElementById("storyViewerImage").removeAttribute("src");const v=document.getElementById("storyViewerVideo");v.pause();v.muted=true;v.removeAttribute("src");document.getElementById("storySoundBtn").classList.add("hidden");activeReactionStory=null}
 async function refreshStoryReactions(){
  if(!activeReactionStory||!supabaseClient)return;
