@@ -844,7 +844,7 @@ function renderPostItems(posts,rootId="feed",isProfile=false){
   if(currentUser&&item.user_id===currentUser.id&&item.id){const del=document.createElement("button");del.type="button";del.className="secondary post-option delete-post";del.textContent="Delete";del.onclick=()=>{menu.open=false;deleteOnlinePost(item.id,item.image_url)};menu.append(del)}
   head.append(menu);card.append(head);
   if(item.text){const body=document.createElement("p");body.textContent=item.text;card.append(body)}
-  if(item.image_url){if(isVideoMedia(item.image_url)){const video=document.createElement("video");video.className="post-image";video.src=item.image_url;video.controls=true;video.playsInline=true;video.preload="metadata";card.append(video)}else{const img=document.createElement("img");img.className="post-image";img.src=item.image_url;img.alt="Shared photo";img.loading="lazy";card.append(img)}}
+  if(item.image_url){if(isVideoMedia(item.image_url)){const video=document.createElement("video");video.className="post-image";video.src=item.image_url;video.controls=true;video.autoplay=true;video.muted=true;video.loop=true;video.playsInline=true;video.setAttribute("muted","");video.setAttribute("autoplay","");video.preload="auto";card.append(video);video.play().catch(()=>{})}else{const img=document.createElement("img");img.className="post-image";img.src=item.image_url;img.alt="Shared photo";img.loading="lazy";card.append(img)}}
   if(item.id){
    const reactions=onlineReactions.filter(x=>x.post_id===item.id);
    const likes=reactions.filter(x=>x.reaction==="like"), hearts=reactions.filter(x=>x.reaction==="heart");
@@ -934,7 +934,7 @@ async function loadStories(){
   stories.forEach(story=>{
    const tile=document.createElement("button");tile.type="button";tile.className="story-tile";
    const thumb=document.createElement("span");thumb.className="story-thumb";
-   if(isVideoMedia(story.image_url)){const video=document.createElement("video");video.src=story.image_url;video.muted=true;video.playsInline=true;video.preload="metadata";video.style.cssText="width:100%;height:100%;object-fit:cover;border-radius:6px";thumb.appendChild(video)}else{const img=document.createElement("img");img.src=story.image_url;img.alt="";img.loading="lazy";thumb.appendChild(img)}
+   if(isVideoMedia(story.image_url)){const video=document.createElement("video");video.src=story.image_url;video.muted=true;video.autoplay=true;video.loop=true;video.playsInline=true;video.setAttribute("muted","");video.setAttribute("autoplay","");video.preload="auto";video.play().catch(()=>{});video.style.cssText="width:100%;height:100%;object-fit:cover;border-radius:6px";thumb.appendChild(video)}else{const img=document.createElement("img");img.src=story.image_url;img.alt="";img.loading="lazy";thumb.appendChild(img)}
    const name=document.createElement("span");name.className="story-name";name.textContent=story.author_name||"Community member";
    thumb.appendChild(name);tile.append(thumb);
    let holdTimer=null,actionOpened=false;
@@ -967,7 +967,7 @@ async function openStoryViewer(story){
  const viewer=document.getElementById("storyViewer");
  const storyImg=document.getElementById("storyViewerImage"),storyVideo=document.getElementById("storyViewerVideo");
  storyImg.classList.toggle("hidden",isVideoMedia(story.image_url));storyVideo.classList.toggle("hidden",!isVideoMedia(story.image_url));
- if(isVideoMedia(story.image_url)){storyImg.removeAttribute("src");storyVideo.src=story.image_url;storyVideo.currentTime=0}else{storyVideo.pause();storyVideo.removeAttribute("src");storyImg.src=story.image_url}
+ if(isVideoMedia(story.image_url)){storyImg.removeAttribute("src");storyVideo.pause();storyVideo.src=story.image_url;storyVideo.currentTime=0;storyVideo.muted=true;storyVideo.loop=true;storyVideo.autoplay=true;storyVideo.playsInline=true;storyVideo.setAttribute("muted","");storyVideo.setAttribute("autoplay","");storyVideo.load()}else{storyVideo.pause();storyVideo.removeAttribute("src");storyImg.src=story.image_url}
  document.getElementById("storyViewerAuthor").textContent=story.author_name||"Community member";
  document.getElementById("storyViewerCaption").textContent=story.caption||"";
  viewer.hidden=false;
