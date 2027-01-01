@@ -78,6 +78,15 @@ footer{text-align:center;color:var(--muted);padding:25px;font-size:13px}
 @media(max-width:520px){.stories-section{margin:4px 0 7px;padding:4px 5px}.stories-heading{margin-bottom:4px}}
 
 
+
+/* Photo posts: remove all non-photo background and side framing */
+.post:has(.post-image){padding:0!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;overflow:visible!important}
+.post:has(.post-image) .post-media{width:100%!important;padding:0!important;margin:0!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;overflow:hidden!important}
+.post:has(.post-image) .post-media .post-image{display:block;width:100%!important;height:auto!important;max-height:none!important;object-fit:contain!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+#myProfile .post:has(.post-image){padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important}
+#myProfile .post:has(.post-image) .post-media{padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important}
+#myProfile .post:has(.post-image) .post-media .post-image{border:0!important;border-radius:0!important;box-shadow:none!important}
+
 </style>
 </head>
 <body>
