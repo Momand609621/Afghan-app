@@ -747,9 +747,9 @@ header .brand{min-width:0;flex-wrap:nowrap}
 </section>
 <section id="composer" class="card">
 <textarea id="postText" maxlength="500" placeholder="Share something with the community…" aria-label="Share something" onfocus="expandComposer()" onblur="collapseComposer()"></textarea>
-<div class="image-tools"><label class="secondary image-pick" for="postImage">＋ Add photo or video</label><input id="postImage" type="file" accept="image/*,video/mp4,video/webm,video/quicktime" hidden onchange="previewPostImage(event)"></div>
+<div class="image-tools"><label class="secondary image-pick" for="postImage">＋ Add photo or video</label><input id="postImage" type="file" accept="image/*,video/*" hidden onchange="previewPostImage(event)"></div>
 <div id="imagePreview" class="image-preview hidden"><img id="previewImg" alt="Selected media preview"><video id="previewVideo" controls playsinline class="hidden" style="width:100%;max-height:240px"></video><button type="button" class="secondary" onclick="clearPostImage()">Remove media</button></div>
-<div class="actions" id="composerActions"><button onclick="publishPost()" id="publish">Share post</button><button class="secondary" onclick="hideComposer()" id="cancel">Clear</button></div>
+<div class="actions" id="composerActions"><button type="button" id="publish">Share post</button><button type="button" class="secondary" onclick="hideComposer()" id="cancel">Clear</button></div><p id="postUploadStatus" class="muted" role="status" aria-live="polite"></p>
 <p class="muted hidden" id="localNote">Sign in to publish online. If you are not signed in, this remains a local demo post.</p>
 </section>
 </div>
@@ -1116,27 +1116,35 @@ function previewPostImage(event){const file=event.target.files?.[0];if(!file){cl
  if(!value&&!file){field.focus();alert("Write something or choose a photo/video first.");return}
  if(!currentUser||!supabaseClient){alert("Please sign in to share posts and media with everyone.");return}
  if(btn){btn.disabled=true;btn.textContent="Uploading…"}
+ const status=document.getElementById("postUploadStatus");if(status)status.textContent="Preparing your post…";
  try{
   let imageUrl=null;
   if(file){
    const guessedVideo=/\.(mp4|mov|webm|m4v)$/i.test(file.name),isVideo=file.type.startsWith("video/")||guessedVideo;
    const max=isVideo?50*1024*1024:8*1024*1024;
-   if(file.size>max)throw new Error(isVideo?"Video must be 50 MB or smaller.":"Photo must be 8 MB or smaller.");
+   if(file.size>max)throw new Error(isVideo?"Video must be 100 MB or smaller.":"Photo must be 8 MB or smaller.");
    const ext=(file.name.split(".").pop()||(isVideo?"mp4":"jpg")).toLowerCase().replace(/[^a-z0-9]/g,"")||(isVideo?"mp4":"jpg");
    const path=currentUser.id+"/"+Date.now()+"."+ext;
    const contentType=file.type||(isVideo?(ext==="mov"?"video/quicktime":"video/"+(ext==="mp4"?"mp4":ext)):"image/jpeg");
    const {error:uploadError}=await supabaseClient.storage.from("post-images").upload(path,file,{cacheControl:"3600",upsert:false,contentType});
-   if(uploadError)throw new Error("Media upload failed: "+uploadError.message+". Check the post-images bucket allows video MIME types and 50 MB files.");
+   if(uploadError)throw new Error("Media upload failed: "+uploadError.message+". Check the post-images bucket allows video MIME types and 100 MB files.");
    imageUrl=supabaseClient.storage.from("post-images").getPublicUrl(path).data.publicUrl;
+   if(status)status.textContent="Media uploaded. Saving post…";
   }
   const authorName=currentUser.user_metadata?.display_name||currentUser.email?.split("@")[0]||"Afghan App member";
   const {error}=await supabaseClient.from("posts").insert({user_id:currentUser.id,body:value||null,author_name:authorName,image_url:imageUrl});
   if(error)throw new Error("Could not save the post: "+error.message);
-  field.value="";clearPostImage();hideComposer();await loadOnlinePosts();alert("Your post was shared successfully.");
- }catch(e){alert(e.message||"Post failed. Please try again.");}
+  field.value="";clearPostImage();hideComposer();if(status)status.textContent="Your post was shared successfully.";await loadOnlinePosts();
+ }catch(e){if(status)status.textContent=e.message||"Post failed. Please try again.";alert(e.message||"Post failed. Please try again.");}
  finally{if(btn){btn.disabled=false;btn.textContent="Share post"}}
 }
 function showAbout(){alert(words[lang].about)}
+document.getElementById("publish").addEventListener("click",function(event){
+ event.preventDefault();
+ const status=document.getElementById("postUploadStatus");
+ if(status)status.textContent="Starting post upload…";
+ publishPost().catch(function(error){console.error("Post publish error:",error);if(status)status.textContent="Post failed: "+(error.message||"Unknown error");alert("Post failed: "+(error.message||"Please try again."));});
+});
 
 applyGlobalDesign(readGlobalDesign());
 renderPosts();
