@@ -749,7 +749,7 @@ header .brand{min-width:0;flex-wrap:nowrap}
 <textarea id="postText" maxlength="500" placeholder="Share something with the community…" aria-label="Share something" onfocus="expandComposer()" onblur="collapseComposer()"></textarea>
 <div class="image-tools"><label class="secondary image-pick" for="postImage">＋ Add photo or video</label><input id="postImage" type="file" accept="image/*,video/*" hidden onchange="previewPostImage(event)"></div>
 <div id="imagePreview" class="image-preview hidden"><img id="previewImg" alt="Selected media preview"><video id="previewVideo" controls playsinline class="hidden" style="width:100%;max-height:240px"></video><button type="button" class="secondary" onclick="clearPostImage()">Remove media</button></div>
-<div class="actions" id="composerActions"><button type="button" id="publish">Share post</button><button type="button" class="secondary" onclick="hideComposer()" id="cancel">Clear</button></div><p id="postUploadStatus" class="muted" role="status" aria-live="polite"></p>
+<div class="actions" id="composerActions"><button type="button" id="publish" onclick="publishPost();return false;">Share post</button><button type="button" class="secondary" onclick="hideComposer()" id="cancel">Clear</button></div><p id="postUploadStatus" class="muted" role="status" aria-live="polite"></p>
 <p class="muted hidden" id="localNote">Sign in to publish online. If you are not signed in, this remains a local demo post.</p>
 </section>
 </div>
@@ -1139,12 +1139,7 @@ function previewPostImage(event){const file=event.target.files?.[0];if(!file){cl
  finally{if(btn){btn.disabled=false;btn.textContent="Share post"}}
 }
 function showAbout(){alert(words[lang].about)}
-document.getElementById("publish").addEventListener("click",function(event){
- event.preventDefault();
- const status=document.getElementById("postUploadStatus");
- if(status)status.textContent="Starting post upload…";
- publishPost().catch(function(error){console.error("Post publish error:",error);if(status)status.textContent="Post failed: "+(error.message||"Unknown error");alert("Post failed: "+(error.message||"Please try again."));});
-});
+
 
 applyGlobalDesign(readGlobalDesign());
 renderPosts();
