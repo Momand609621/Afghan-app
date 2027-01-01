@@ -112,6 +112,18 @@ footer{text-align:center;color:var(--muted);padding:25px;font-size:13px}
  #feedSection .feed,#myProfile .feed{margin:0 -8px!important;gap:0!important}
 }
 
+
+/* Correct mobile feed selectors: the feed is a sibling of feedSection */
+@media(max-width:520px){
+  main.wrap{width:100%!important;margin:0 auto!important}
+  #feed,#myProfilePosts{width:100vw!important;max-width:100vw!important;margin:0 0 0 calc((100% - 100vw)/2)!important;padding:0!important;gap:0!important}
+  #feed .post,#myProfilePosts .post{width:100%!important;max-width:100%!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+  #feed .post-media,#myProfilePosts .post-media{width:100%!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+  #feed .post-media .post-image,#myProfilePosts .post-media .post-image{display:block!important;width:100%!important;max-width:100%!important;height:auto!important;max-height:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;object-fit:contain!important}
+  #feed .post-divider,#myProfilePosts .post-divider{display:none!important;height:0!important;margin:0!important;padding:0!important}
+  #feed .post-divider::before,#myProfilePosts .post-divider::before{display:none!important}
+}
+
 </style>
 </head>
 <body>
