@@ -219,6 +219,26 @@ body.global-design button:hover{filter:brightness(1.08)}
   .story-name{font-size:9px!important}
 }
 
+
+/* Stories: image-only square previews, no decorative card frames */
+.stories-section{background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;padding:5px 8px!important;margin:3px 0 6px!important}
+.stories-heading{margin:0 0 5px!important}
+.stories-heading h2{font-size:14px!important}
+.stories-list{gap:10px!important;padding:2px 2px 4px!important}
+.story-tile{flex:0 0 58px!important;width:58px!important;padding:0!important;margin:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;transform:none!important;color:var(--text)!important}
+.story-tile:active{transform:scale(.96)!important;box-shadow:none!important}
+.story-thumb{width:54px!important;height:54px!important;margin:0 auto!important;padding:0!important;border:0!important;border-radius:5px!important;background:transparent!important;box-shadow:none!important;overflow:hidden!important}
+.story-thumb img{width:100%!important;height:100%!important;object-fit:cover!important;border:0!important;border-radius:5px!important;box-shadow:none!important}
+.story-name{display:none!important}
+.story-add .story-thumb{display:grid!important;place-items:center!important;background:#142238!important;border:1px solid rgba(255,255,255,.18)!important}
+.story-add .story-thumb:after{content:"+";display:grid;place-items:center;width:100%;height:100%;border:0!important;border-radius:4px!important;background:transparent!important;color:#e8c66a!important;font-size:30px!important;box-shadow:none!important}
+.story-viewer-inner{width:min(100%,520px)!important;height:min(88vh,800px)!important;gap:0!important}
+.story-viewer-top{position:absolute;top:0;left:0;right:0;z-index:3;display:flex;align-items:center;justify-content:space-between;padding:12px 14px;background:linear-gradient(180deg,rgba(0,0,0,.72),transparent);color:#fff;font-size:14px;font-weight:700;text-shadow:0 1px 3px #000}
+.story-viewer-close{position:static!important;background:rgba(15,25,40,.48)!important;border:1px solid rgba(255,255,255,.24)!important;box-shadow:none!important}
+.story-viewer img{width:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important;border-radius:0!important}
+.story-viewer-caption{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(0deg,rgba(0,0,0,.65),transparent);padding:22px 14px 14px!important;font-size:14px}
+@media(max-width:520px){.story-tile{flex-basis:56px!important;width:56px!important}.story-thumb{width:52px!important;height:52px!important}.stories-section{padding:4px 7px!important}}
+
 </style>
 </head>
 <body>
@@ -321,7 +341,7 @@ body.global-design button:hover{filter:brightness(1.08)}
 </section>
 <div class="story-viewer" id="storyViewer" hidden onclick="closeStoryViewer()">
  <div class="story-viewer-inner" onclick="event.stopPropagation()">
-  <button type="button" class="story-viewer-close" onclick="closeStoryViewer()">✕</button>
+  <div class="story-viewer-top"><span id="storyViewerAuthor"></span><button type="button" class="story-viewer-close" onclick="closeStoryViewer()">✕</button></div>
   <img id="storyViewerImage" alt="Community story">
   <div class="story-viewer-caption" id="storyViewerCaption"></div>
  </div>
@@ -484,7 +504,8 @@ async function loadStories(){
 function openStoryViewer(story){
  const viewer=document.getElementById("storyViewer");
  document.getElementById("storyViewerImage").src=story.image_url;
- document.getElementById("storyViewerCaption").textContent=story.caption||story.author_name||"";
+ document.getElementById("storyViewerAuthor").textContent=story.author_name||"Community member";
+ document.getElementById("storyViewerCaption").textContent=story.caption||"";
  viewer.hidden=false;
 }
 function closeStoryViewer(){const viewer=document.getElementById("storyViewer");viewer.hidden=true;document.getElementById("storyViewerImage").removeAttribute("src")}
