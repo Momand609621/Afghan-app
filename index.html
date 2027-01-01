@@ -577,10 +577,36 @@ header .brand{min-width:0;flex-wrap:nowrap}
   #feed{margin-top:0!important;padding-top:0!important;gap:0!important}
 }
 
+
+/* Animated Afghan App globe with only the three requested orbit colors */
+.app-orbit-logo{
+ position:relative;display:inline-grid;place-items:center;
+ flex:0 0 46px;width:46px;height:46px;margin-right:2px;
+ isolation:isolate;
+}
+.app-orbit-logo .orbit-ball{
+ position:relative;z-index:2;display:grid;place-items:center;
+ width:34px;height:34px;border-radius:50%;font-size:29px;line-height:1;
+ filter:drop-shadow(0 1px 2px #0008);
+}
+.app-orbit-logo .orbit-ring{
+ position:absolute;left:50%;top:50%;width:44px;height:20px;
+ border:3px solid transparent;border-radius:50%;
+ transform:translate(-50%,-50%) rotate(-28deg);
+ transform-origin:center;
+}
+.app-orbit-logo .orbit-black{border-top-color:#050505;border-bottom-color:#050505;animation:orbit-spin 3.2s linear infinite}
+.app-orbit-logo .orbit-red{width:48px;height:25px;border-left-color:#e32636;border-right-color:#e32636;animation:orbit-spin-reverse 2.8s linear infinite}
+.app-orbit-logo .orbit-green{width:40px;height:29px;border-top-color:#168b52;border-bottom-color:#168b52;animation:orbit-spin 3.8s linear infinite}
+@keyframes orbit-spin{from{transform:translate(-50%,-50%) rotate(-28deg)}to{transform:translate(-50%,-50%) rotate(332deg)}}
+@keyframes orbit-spin-reverse{from{transform:translate(-50%,-50%) rotate(62deg)}to{transform:translate(-50%,-50%) rotate(-298deg)}}
+@media(prefers-reduced-motion:reduce){.app-orbit-logo .orbit-ring{animation:none!important}}
+@media(max-width:520px){.app-orbit-logo{width:40px;height:40px;flex-basis:40px}.app-orbit-logo .orbit-ball{font-size:25px;width:30px;height:30px}.app-orbit-logo .orbit-ring{width:38px;height:18px}.app-orbit-logo .orbit-red{width:42px;height:22px}.app-orbit-logo .orbit-green{width:35px;height:25px}}
+
 </style>
 </head>
 <body>
-<header><div class="brand"><span class="globe">🌐</span><span>Afghan App</span><span class="header-feed-label">Community Feed</span></div><div class="topControls"><button class="secondary" id="menuButton" type="button" aria-expanded="false" aria-controls="menuPanel" onclick="toggleMenu()">☰ Menu</button></div></header>
+<header><div class="brand"><span class="app-orbit-logo" aria-label="Afghan App animated globe"><span class="orbit-ring orbit-black"></span><span class="orbit-ring orbit-red"></span><span class="orbit-ring orbit-green"></span><span class="orbit-ball">🌍</span></span><span>Afghan App</span><span class="header-feed-label">Community Feed</span></div><div class="topControls"><button class="secondary" id="menuButton" type="button" aria-expanded="false" aria-controls="menuPanel" onclick="toggleMenu()">☰ Menu</button></div></header>
 <div class="stripe"></div>
 <main class="wrap">
 <div id="menuPanel" class="menuPanel hidden">
