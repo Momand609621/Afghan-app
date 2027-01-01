@@ -704,7 +704,7 @@ header .brand{min-width:0;flex-wrap:nowrap}
 <div class="settings-row"><label for="separatorThickness">Line thickness</label><select id="separatorThickness" onchange="changeProfileSetting('separatorThickness',this.value)"><option value="2">Thin</option><option value="3">Medium</option><option value="5">Thick</option></select></div>
 <button type="button" class="secondary" onclick="resetProfileSettings()">Reset my profile design</button>
 </div>
-<h3>My posts / زما پوسټونه</h3><div id="myProfilePosts" class="feed"></div>
+<h3>My Story reactions / زما د سټورۍ غبرګونونه</h3><div id="myStoryReactionSummary" class="settings-help">Loading your story reactions…</div><h3>My posts / زما پوسټونه</h3><div id="myProfilePosts" class="feed"></div>
 </section>
 <div class="actions" style="align-items:center"><label for="language">Language / ژبه / زبان</label><select id="language" aria-label="Choose language" onchange="setLang(this.value)"><option value="en">English</option><option value="ps">پښتو</option><option value="fa">دری</option></select></div>
 <section class="hero">
@@ -1025,7 +1025,29 @@ function closeGlobalDesign(){document.getElementById("globalDesignPanel").classL
 function openSettings(){const hub=document.getElementById("settingsHub");const profile=document.getElementById("myProfile");if(!document.getElementById("menuPanel").classList.contains("hidden")){hub.classList.remove("hidden");profile.classList.add("hidden")}else{document.getElementById("menuPanel").classList.remove("hidden");document.body.classList.add("menu-open");hub.classList.remove("hidden");document.getElementById("menuButton").setAttribute("aria-expanded","true");document.getElementById("menuButton").textContent="✕ Close"}}
 function openProfileDesignSettings(){document.getElementById("settingsHub").classList.add("hidden");openMyProfile();document.getElementById("profileSettings").classList.remove("hidden");document.getElementById("profileSettings").scrollIntoView({behavior:"smooth",block:"start"})}
 function toggleProfileSettings(){document.getElementById("profileSettings").classList.toggle("hidden")}
-async function openMyProfile(){const panel=document.getElementById("myProfile");panel.classList.remove("hidden");if(!await ensureSignedIn()){document.getElementById("profileNotice").textContent="Please sign in to view your personal profile and settings.";document.getElementById("myProfilePosts").innerHTML="";return}document.getElementById("profileNotice").textContent="Your personal profile. Changes here affect only your profile.";applyProfileDesign();const {data,error}=await supabaseClient.from("posts").select("id,user_id,body,created_at,author_name,image_url").eq("user_id",currentUser.id).order("created_at",{ascending:false}).limit(100);if(error){document.getElementById("myProfilePosts").textContent="Could not load your posts: "+error.message;return}const items=(data||[]).map(p=>({id:p.id,user_id:p.user_id,text:p.body||"",date:new Date(p.created_at).toLocaleString(),author:p.author_name||"You",image_url:p.image_url||""}));renderPostItems(items,"myProfilePosts",true)}
+async function loadMyStoryReactionSummary(){
+ const box=document.getElementById("myStoryReactionSummary");if(!box)return;
+ if(!currentUser||!supabaseClient){box.textContent="Sign in to see reactions to your stories.";return}
+ box.textContent="Loading your story reactions…";
+ const {data:stories,error}=await supabaseClient.from("stories").select("id,caption,created_at").eq("user_id",currentUser.id).order("created_at",{ascending:false}).limit(100);
+ if(error){box.textContent="Could not load your stories: "+error.message;return}
+ if(!stories||!stories.length){box.textContent="You have not shared any stories yet.";return}
+ const ids=stories.map(s=>s.id);
+ const {data:reactions,error:reactionError}=await supabaseClient.from("story_reactions").select("story_id,reaction_type").in("story_id",ids);
+ if(reactionError){box.textContent="Could not load story reactions: "+reactionError.message;return}
+ const rows=reactions||[];
+ const totalLikes=rows.filter(r=>r.reaction_type==="like").length,totalHearts=rows.filter(r=>r.reaction_type==="heart").length;
+ box.innerHTML="";
+ const total=document.createElement("p");total.textContent="All stories: 👍 "+totalLikes+" Likes · ❤️ "+totalHearts+" Hearts";box.appendChild(total);
+ stories.forEach(story=>{
+  const own=rows.filter(r=>r.story_id===story.id),likes=own.filter(r=>r.reaction_type==="like").length,hearts=own.filter(r=>r.reaction_type==="heart").length;
+  const line=document.createElement("div");line.className="settings-row";
+  const label=document.createElement("span");label.textContent=(story.caption||"Story")+" · "+new Date(story.created_at).toLocaleDateString();
+  const count=document.createElement("strong");count.textContent="👍 "+likes+"  ❤️ "+hearts;
+  line.append(label,count);box.appendChild(line);
+ });
+}
+async function openMyProfile(){const panel=document.getElementById("myProfile");panel.classList.remove("hidden");if(!await ensureSignedIn()){document.getElementById("profileNotice").textContent="Please sign in to view your personal profile and settings.";document.getElementById("myProfilePosts").innerHTML="";return}document.getElementById("profileNotice").textContent="Your personal profile. Changes here affect only your profile.";applyProfileDesign();await loadMyStoryReactionSummary();const {data,error}=await supabaseClient.from("posts").select("id,user_id,body,created_at,author_name,image_url").eq("user_id",currentUser.id).order("created_at",{ascending:false}).limit(100);if(error){document.getElementById("myProfilePosts").textContent="Could not load your posts: "+error.message;return}const items=(data||[]).map(p=>({id:p.id,user_id:p.user_id,text:p.body||"",date:new Date(p.created_at).toLocaleString(),author:p.author_name||"You",image_url:p.image_url||""}));renderPostItems(items,"myProfilePosts",true)}
 function closeMyProfile(){document.getElementById("myProfile").classList.add("hidden");document.getElementById("profileSettings").classList.add("hidden")}
 function toggleMenu(){const panel=document.getElementById("menuPanel");const button=document.getElementById("menuButton");if(!panel||!button)return;const opening=panel.classList.contains("hidden");panel.classList.toggle("hidden",!opening);document.body.classList.toggle("menu-open",opening);button.setAttribute("aria-expanded",String(opening));button.textContent=opening?"✕ Close":"☰ Menu";}
 async function loadStoryCover(){const tile=document.querySelector(".story-add");const img=document.getElementById("storyAddCover");if(!tile||!img)return;const url=currentUser&&currentUser.user_metadata?currentUser.user_metadata.story_cover_url:"";if(url){img.src=url;tile.classList.add("has-cover")}else{img.removeAttribute("src");tile.classList.remove("has-cover")}}
