@@ -772,14 +772,14 @@ header .brand{min-width:0;flex-wrap:nowrap}
  <div id="storyDraftPanel" class="settings-card hidden" style="margin-top:12px"><h3>Preview Story</h3><div id="storyDraftPreview"></div><div class="actions" style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="secondary" onclick="editStoryDraft()">Edit photo / video</button><button type="button" onclick="publishStoryDraft()">Share Story</button><button type="button" class="secondary" onclick="cancelStoryDraft()">Cancel</button></div></div>
  <input id="storyCoverFile" type="file" accept="image/*" hidden onchange="uploadStoryCover(event)">
 </section>
-<div class="story-viewer" id="storyViewer" hidden onclick="closeStoryViewer()">
+<div class="story-viewer" id="storyViewer" hidden onclick="if(event.target===this)closeStoryViewer()">
  <div class="story-viewer-inner" onclick="event.stopPropagation()">
   <div class="story-viewer-top"><span id="storyViewerAuthor"></span><button type="button" class="story-viewer-close" onclick="closeStoryViewer()">✕</button></div>
   <img id="storyViewerImage" alt="Community story"><video id="storyViewerVideo" controls playsinline class="hidden" style="width:100%;max-height:76vh;object-fit:contain"></video><button type="button" id="storySoundBtn" class="hidden" onclick="enableStorySound()">🔊 Turn on sound</button>
   <div class="story-viewer-caption" id="storyViewerCaption"></div>
   <div class="story-reactions" id="storyReactions">
-   <button type="button" id="storyLikeBtn" onclick="toggleStoryReaction('like')">👍 Like <span id="storyLikeCount">0</span></button>
-   <button type="button" id="storyHeartBtn" onclick="toggleStoryReaction('heart')">❤️ Heart <span id="storyHeartCount">0</span></button>
+   <button type="button" id="storyLikeBtn" onclick="event.preventDefault();event.stopPropagation();toggleStoryReaction('like')">👍 Like <span id="storyLikeCount">0</span></button>
+   <button type="button" id="storyHeartBtn" onclick="event.preventDefault();event.stopPropagation();toggleStoryReaction('heart')">❤️ Heart <span id="storyHeartCount">0</span></button>
   </div>
  </div>
 </div>
