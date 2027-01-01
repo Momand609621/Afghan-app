@@ -705,7 +705,7 @@ header .brand{min-width:0;flex-wrap:nowrap}
  <p class="settings-help" id="mediaEditorHelp">Choose a photo or video to edit.</p>
  <input id="mediaEditorFile" type="file" accept="image/*,video/*" onchange="loadMediaEditorFile(event)">
  <div id="mediaEditorPreview" style="margin-top:12px"></div>
- <div class="actions"><button type="button" class="secondary" onclick="closeMediaEditor()">Back to My Profile</button></div>
+ <div class="actions" style="display:flex;gap:10px;flex-wrap:wrap"><button type="button" class="secondary" onclick="closeMediaEditor()">Back to My Profile</button><button type="button" id="editorPostVideoButton" onclick="postVideoFromEditor()" disabled>Post Video</button></div>
 </div>
 <div id="profileSettings" class="hidden">
 <div class="settings-row"><label for="profileBackground">Profile background</label><input id="profileBackground" type="color" value="#142238" oninput="changeProfileSetting('background',this.value)"></div>
@@ -1058,7 +1058,7 @@ function openMediaEditor(kind,returnTarget="profile"){
  if(!panel||!file||!preview)return;
  title.textContent=mediaEditorKind==="video"?"🎬 Video Editor":"🖼️ Photo Editor";
  help.textContent=mediaEditorKind==="video"?"Select a video to preview filters and trim points.":"Select a photo to crop, rotate, adjust light and add text.";
- file.accept=mediaEditorKind==="video"?"video/*":"image/*";file.value="";preview.innerHTML="";
+ file.accept=mediaEditorKind==="video"?"video/*":"image/*";file.value="";preview.innerHTML="";const postButton=document.getElementById("editorPostVideoButton");if(postButton){postButton.classList.toggle("hidden",mediaEditorKind!=="video");postButton.disabled=true;}
  panel.classList.remove("hidden");panel.scrollIntoView({behavior:"smooth",block:"start"});
 }
 function loadMediaEditorFile(event){
@@ -1068,7 +1068,7 @@ function loadMediaEditorFile(event){
  const valid=mediaEditorKind==="video"?file.type.startsWith("video/"):file.type.startsWith("image/");
  if(!valid){alert(mediaEditorKind==="video"?"Choose a video file.":"Choose an image file.");event.target.value="";return}
  if(mediaEditorUrl)URL.revokeObjectURL(mediaEditorUrl);
- mediaEditorFile=file;mediaEditorUrl=URL.createObjectURL(file);mediaEditorRotation=0;preview.innerHTML="";
+ mediaEditorFile=file;const postButton=document.getElementById("editorPostVideoButton");if(postButton&&mediaEditorKind==="video")postButton.disabled=false;mediaEditorUrl=URL.createObjectURL(file);mediaEditorRotation=0;preview.innerHTML="";
  if(mediaEditorKind==="photo"){
   const canvas=document.createElement("canvas");canvas.id="mediaEditorCanvas";canvas.style.cssText="display:block;width:100%;max-height:55vh;object-fit:contain;border-radius:12px;background:#0b1220";
   const img=new Image();img.id="mediaEditorSource";img.onload=()=>{canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;drawMediaEditorPhoto()};img.src=mediaEditorUrl;preview.appendChild(canvas);
@@ -1078,7 +1078,7 @@ function loadMediaEditorFile(event){
  }else{
   const video=document.createElement("video");video.id="mediaEditorVideo";video.src=mediaEditorUrl;video.controls=true;video.playsInline=true;video.preload="metadata";video.style.cssText="display:block;width:100%;max-height:55vh;border-radius:12px;background:#0b1220";preview.appendChild(video);
   const controls=document.createElement("div");controls.className="settings-card";controls.style.marginTop="12px";
-  controls.innerHTML='<label>Preview filter <select id="meVideoFilter" onchange="updateMediaEditorVideo()"><option value="none">Original</option><option value="grayscale(1)">Black & white</option><option value="sepia(1)">Sepia</option><option value="saturate(1.7)">Vivid</option><option value="contrast(1.25)">High contrast</option></select></label><label style="display:block;margin-top:10px">Brightness <input id="meVideoBrightness" type="range" min="50" max="160" value="100" oninput="updateMediaEditorVideo()"></label><label style="display:block;margin-top:10px">Trim start (seconds) <input id="meTrimStart" type="number" min="0" step="0.1" value="0" style="width:100%" onchange="seekMediaEditorVideo()"></label><label style="display:block;margin-top:10px">Trim end (seconds) <input id="meTrimEnd" type="number" min="0" step="0.1" value="0" style="width:100%" onchange="seekMediaEditorVideo()"></label><div class="actions"><button type="button" onclick="postVideoFromEditor()">Post Video</button></div><p class="settings-help">Video filters and trim points are preview controls only in this version. Exporting a trimmed/filtered video is not yet available.</p>';
+  controls.innerHTML='<label>Preview filter <select id="meVideoFilter" onchange="updateMediaEditorVideo()"><option value="none">Original</option><option value="grayscale(1)">Black & white</option><option value="sepia(1)">Sepia</option><option value="saturate(1.7)">Vivid</option><option value="contrast(1.25)">High contrast</option></select></label><label style="display:block;margin-top:10px">Brightness <input id="meVideoBrightness" type="range" min="50" max="160" value="100" oninput="updateMediaEditorVideo()"></label><label style="display:block;margin-top:10px">Trim start (seconds) <input id="meTrimStart" type="number" min="0" step="0.1" value="0" style="width:100%" onchange="seekMediaEditorVideo()"></label><label style="display:block;margin-top:10px">Trim end (seconds) <input id="meTrimEnd" type="number" min="0" step="0.1" value="0" style="width:100%" onchange="seekMediaEditorVideo()"></label><p class="settings-help">Video filters and trim points are preview controls only in this version. Exporting a trimmed/filtered video is not yet available.</p>';
   preview.appendChild(controls);video.addEventListener("loadedmetadata",()=>{const end=document.getElementById("meTrimEnd");if(end)end.value=video.duration.toFixed(1)});
   video.addEventListener("timeupdate",()=>{const end=Number(document.getElementById("meTrimEnd")?.value);if(end>0&&video.currentTime>=end)video.pause()});
  }
