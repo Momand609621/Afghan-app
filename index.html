@@ -54,7 +54,7 @@ footer{text-align:center;color:var(--muted);padding:25px;font-size:13px}
 .story-name{display:block;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#172235;font-weight:700}
 .story-add .story-thumb{background:linear-gradient(145deg,#dbeafe,#94a3b8);padding:3px}
 .story-add .story-thumb:after{content:"+";display:grid;place-items:center;width:100%;height:100%;border-radius:6px;background:linear-gradient(145deg,#344b68,#172b43);color:white;font-size:34px;border:2px solid white;box-shadow:inset 0 2px 5px rgba(255,255,255,.2)}
-.story-add .story-thumb{position:relative;overflow:hidden}.story-add .story-thumb img{display:none;width:100%;height:100%;object-fit:cover;border-radius:6px}.story-add.has-cover .story-thumb img{display:block}.story-add.has-cover .story-thumb:after{content:"+";position:absolute;right:3px;bottom:3px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#172b43;color:#fff;font-size:23px;border:2px solid #fff;box-shadow:0 2px 8px #0008}.story-cover-edit{display:block;margin:3px auto 0;padding:3px 7px;border:0;border-radius:10px;background:#26364b;color:#fff;font-size:10px;cursor:pointer}
+.story-add .story-thumb{position:relative;overflow:hidden}.story-add .story-thumb img{display:none;width:100%;height:100%;object-fit:cover;border-radius:6px}.story-add.has-cover .story-thumb img{display:block}.story-add.has-cover .story-thumb:after{content:"+";position:absolute;right:3px;bottom:3px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#172b43;color:#fff;font-size:23px;border:2px solid #fff;box-shadow:0 2px 8px #0008}.story-cover-camera{position:absolute;left:3px;bottom:3px;z-index:2;width:25px;height:25px;border:2px solid #fff;border-radius:50%;background:#172b43;color:#fff;font-size:13px;display:none;place-items:center;cursor:pointer}.story-add.has-cover .story-cover-camera{display:grid}.story-cover-edit{display:block;margin:3px auto 0;padding:3px 7px;border:0;border-radius:10px;background:#26364b;color:#fff;font-size:10px;cursor:pointer}
 .story-empty{font-size:13px;color:#64748b;margin:2px 0 4px}
 .story-viewer{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.94);display:flex;align-items:center;justify-content:center;padding:16px}
 .story-viewer[hidden]{display:none!important}
@@ -619,9 +619,9 @@ body.global-design button:hover{filter:brightness(1.08)}
 <section class="stories-section" id="storiesSection" aria-label="Community stories">
  <div class="stories-heading"><h2>⭕ Stories / سټورۍ</h2><span id="storiesStatus" class="story-empty">Stories from the community</span></div>
  <div class="stories-list" id="storiesList">
-  <button type="button" class="story-tile story-add" onclick="document.getElementById('storyFile').click()"><span class="story-thumb"><img id="storyAddCover" alt=""></span><span class="story-name">Add story</span></button>
+  <button type="button" class="story-tile story-add" onclick="document.getElementById('storyFile').click()"><span class="story-thumb"><img id="storyAddCover" alt=""><span class="story-cover-camera" role="button" aria-label="Change my photo" onclick="event.stopPropagation();document.getElementById('storyCoverFile').click()">📷</span></span><span class="story-name">Add story</span></button>
  </div>
- <button type="button" class="story-cover-edit" onclick="document.getElementById('storyCoverFile').click()">Set my photo</button>
+ 
  <input id="storyFile" type="file" accept="image/*" hidden onchange="publishStory(event)">
  <input id="storyCoverFile" type="file" accept="image/*" hidden onchange="uploadStoryCover(event)">
 </section>
