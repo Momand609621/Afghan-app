@@ -87,6 +87,19 @@ footer{text-align:center;color:var(--muted);padding:25px;font-size:13px}
 #myProfile .post:has(.post-image) .post-media{padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important}
 #myProfile .post:has(.post-image) .post-media .post-image{border:0!important;border-radius:0!important;box-shadow:none!important}
 
+
+/* Tighten green gaps around and between photo posts */
+#feedSection .feed,#myProfile .feed{gap:2px!important;padding:0!important;margin:0 -4px!important}
+#feedSection .post:has(.post-image),#myProfile .post:has(.post-image){margin:0!important;padding:0!important}
+#feedSection .post-divider,#myProfile .post-divider{height:2px!important;min-height:2px!important;margin:0!important;padding:0!important}
+#feedSection .post-divider::before,#myProfile .post-divider::before{height:1px!important}
+#feedSection .post-divider span,#myProfile .post-divider span{display:none!important}
+#feedSection .post:has(.post-image) .post-media,#myProfile .post:has(.post-image) .post-media{margin:0!important;padding:0!important}
+@media(max-width:520px){
+ #feedSection .feed,#myProfile .feed{margin:0 -4px!important;gap:1px!important}
+ #feedSection .post-divider,#myProfile .post-divider{height:1px!important;min-height:1px!important}
+}
+
 </style>
 </head>
 <body>
