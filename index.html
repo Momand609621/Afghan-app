@@ -1032,8 +1032,8 @@ async function publishStory(event){
  const isVideo=file.type.startsWith("video/"),max=isVideo?50*1024*1024:8*1024*1024;if(file.size>max){alert(isVideo?"Story video must be 50 MB or smaller.":"Story photo must be 8 MB or smaller.");return}
  const status=document.getElementById("storiesStatus");status.textContent="Uploading story…";
  const caption=(prompt("Add a caption to your story (optional):")||"").trim().slice(0,300);
- const ext=(file.name.split(".").pop()||(isVideo?"mp4":"jpg")).toLowerCase().replace(/[^a-z0-9]/g,"")||(isVideo?"mp4":"jpg");const path=currentUser.id+"/"+Date.now()+"."+ext;
- try{const {error:uploadError}=await supabaseClient.storage.from("stories").upload(path,file,{cacheControl:"3600",upsert:false,contentType:file.type});
+ const uploadFile=isVideo?await compressVideoForUpload(file,status):file;const ext=(uploadFile.name.split(".").pop()||(isVideo?"mp4":"jpg")).toLowerCase().replace(/[^a-z0-9]/g,"")||(isVideo?"mp4":"jpg");const path=currentUser.id+"/"+Date.now()+"."+ext;
+ try{status.textContent=uploadFile!==file?"Optimizing story video complete. Uploading…":"Uploading story…";const {error:uploadError}=await supabaseClient.storage.from("stories").upload(path,uploadFile,{cacheControl:"3600",upsert:false,contentType:uploadFile.type||file.type});
   if(uploadError){status.textContent="Story upload failed";alert("Story media upload failed: "+uploadError.message+" Check the stories bucket file-size and MIME settings.");return}
   const mediaUrl=supabaseClient.storage.from("stories").getPublicUrl(path).data.publicUrl;const authorName=getUserDisplayName(currentUser);const expiresAt=new Date(Date.now()+24*60*60*1000).toISOString();
   const {error}=await supabaseClient.from("stories").insert({user_id:currentUser.id,author_name:authorName,image_url:mediaUrl,caption,expires_at:expiresAt});
