@@ -100,6 +100,18 @@ footer{text-align:center;color:var(--muted);padding:25px;font-size:13px}
  #feedSection .post-divider,#myProfile .post-divider{height:1px!important;min-height:1px!important}
 }
 
+
+/* Make photo feed gaps almost zero */
+#feedSection .feed,#myProfile .feed{gap:0!important;padding:0!important;margin:0 -8px!important}
+#feedSection .post:has(.post-image),#myProfile .post:has(.post-image){margin:0!important;padding:0!important;border:0!important;border-radius:0!important}
+#feedSection .post:has(.post-image) .post-media,#myProfile .post:has(.post-image) .post-media{margin:0!important;padding:0!important;border:0!important;border-radius:0!important}
+#feedSection .post-divider,#myProfile .post-divider{height:0!important;min-height:0!important;margin:0!important;padding:0!important;overflow:hidden!important}
+#feedSection .post-divider::before,#myProfile .post-divider::before{display:none!important}
+#feedSection .post-divider span,#myProfile .post-divider span{display:none!important}
+@media(max-width:520px){
+ #feedSection .feed,#myProfile .feed{margin:0 -8px!important;gap:0!important}
+}
+
 </style>
 </head>
 <body>
