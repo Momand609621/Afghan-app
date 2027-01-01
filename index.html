@@ -1121,7 +1121,7 @@ function previewPostImage(event){const file=event.target.files?.[0];if(!file){cl
   let imageUrl=null;
   if(file){
    const guessedVideo=/\.(mp4|mov|webm|m4v)$/i.test(file.name),isVideo=file.type.startsWith("video/")||guessedVideo;
-   const max=isVideo?50*1024*1024:8*1024*1024;
+   const max=isVideo?100*1024*1024:8*1024*1024;
    if(file.size>max)throw new Error(isVideo?"Video must be 100 MB or smaller.":"Photo must be 8 MB or smaller.");
    const ext=(file.name.split(".").pop()||(isVideo?"mp4":"jpg")).toLowerCase().replace(/[^a-z0-9]/g,"")||(isVideo?"mp4":"jpg");
    const path=currentUser.id+"/"+Date.now()+"."+ext;
