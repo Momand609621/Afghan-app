@@ -768,7 +768,7 @@ header .brand{min-width:0;flex-wrap:nowrap}
 <div class="story-viewer" id="storyViewer" hidden onclick="closeStoryViewer()">
  <div class="story-viewer-inner" onclick="event.stopPropagation()">
   <div class="story-viewer-top"><span id="storyViewerAuthor"></span><button type="button" class="story-viewer-close" onclick="closeStoryViewer()">✕</button></div>
-  <img id="storyViewerImage" alt="Community story"><video id="storyViewerVideo" controls playsinline class="hidden" style="width:100%;max-height:76vh;object-fit:contain"></video>
+  <img id="storyViewerImage" alt="Community story"><video id="storyViewerVideo" controls playsinline class="hidden" style="width:100%;max-height:76vh;object-fit:contain"></video><button type="button" id="storySoundBtn" class="hidden" onclick="enableStorySound()">🔊 Turn on sound</button>
   <div class="story-viewer-caption" id="storyViewerCaption"></div>
   <div class="story-reactions" id="storyReactions">
    <button type="button" id="storyLikeBtn" onclick="toggleStoryReaction('like')">👍 Like <span id="storyLikeCount">0</span></button>
@@ -994,13 +994,14 @@ async function openStoryViewer(story){
  const viewer=document.getElementById("storyViewer");
  const storyImg=document.getElementById("storyViewerImage"),storyVideo=document.getElementById("storyViewerVideo");
  storyImg.classList.toggle("hidden",isVideoMedia(story.image_url));storyVideo.classList.toggle("hidden",!isVideoMedia(story.image_url));
- if(isVideoMedia(story.image_url)){storyImg.removeAttribute("src");storyVideo.pause();storyVideo.src=story.image_url;storyVideo.currentTime=0;storyVideo.muted=true;storyVideo.loop=true;storyVideo.autoplay=true;storyVideo.playsInline=true;storyVideo.setAttribute("muted","");storyVideo.setAttribute("autoplay","");storyVideo.load()}else{storyVideo.pause();storyVideo.removeAttribute("src");storyImg.src=story.image_url}
+ if(isVideoMedia(story.image_url)){storyImg.removeAttribute("src");storyVideo.pause();storyVideo.src=story.image_url;storyVideo.currentTime=0;storyVideo.muted=false;storyVideo.loop=true;storyVideo.autoplay=true;storyVideo.playsInline=true;storyVideo.removeAttribute("muted");storyVideo.setAttribute("autoplay","");storyVideo.load();document.getElementById("storySoundBtn").classList.remove("hidden");storyVideo.play().catch(()=>{document.getElementById("storySoundBtn").classList.remove("hidden")})}else{storyVideo.pause();storyVideo.removeAttribute("src");storyImg.src=story.image_url}
  document.getElementById("storyViewerAuthor").textContent=story.author_name||"Community member";
  document.getElementById("storyViewerCaption").textContent=story.caption||"";
  viewer.hidden=false;
  await refreshStoryReactions();
 }
-function closeStoryViewer(){const viewer=document.getElementById("storyViewer");viewer.hidden=true;document.getElementById("storyViewerImage").removeAttribute("src");const v=document.getElementById("storyViewerVideo");v.pause();v.removeAttribute("src");activeReactionStory=null}
+function enableStorySound(){const v=document.getElementById("storyViewerVideo");if(!v)return;v.muted=false;v.removeAttribute("muted");v.volume=1;v.play().catch(e=>console.warn("Story playback needs a tap",e));document.getElementById("storySoundBtn").classList.add("hidden")}
+function closeStoryViewer(){const viewer=document.getElementById("storyViewer");viewer.hidden=true;document.getElementById("storyViewerImage").removeAttribute("src");const v=document.getElementById("storyViewerVideo");v.pause();v.muted=true;v.removeAttribute("src");document.getElementById("storySoundBtn").classList.add("hidden");activeReactionStory=null}
 async function refreshStoryReactions(){
  if(!activeReactionStory||!supabaseClient)return;
  const {data,error}=await supabaseClient.from("story_reactions").select("reaction_type,user_id").eq("story_id",activeReactionStory.id);
