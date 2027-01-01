@@ -281,6 +281,86 @@ body.global-design button:hover{filter:brightness(1.08)}
   .story-thumb{width:66px!important;height:66px!important}
 }
 
+
+/* Final story strip sizing: edge-to-edge row with larger square photos */
+#storiesSection{
+  display:block!important;
+  width:calc(100% + 8px)!important;
+  max-width:none!important;
+  margin:2px -4px 4px!important;
+  padding:3px 4px 4px!important;
+  border:0!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+  background:transparent!important;
+}
+#storiesSection .stories-heading{
+  margin:0 0 4px!important;
+  padding:0 2px!important;
+}
+#storiesSection .stories-list{
+  display:flex!important;
+  width:100%!important;
+  gap:7px!important;
+  padding:1px 0 2px!important;
+  margin:0!important;
+  overflow-x:auto!important;
+  align-items:flex-start!important;
+}
+#storiesSection .story-tile{
+  flex:0 0 92px!important;
+  width:92px!important;
+  min-width:92px!important;
+  padding:0!important;
+  margin:0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  transform:none!important;
+}
+#storiesSection .story-thumb{
+  display:block!important;
+  width:88px!important;
+  height:88px!important;
+  margin:0!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:7px!important;
+  background:#172b43!important;
+  box-shadow:none!important;
+  overflow:hidden!important;
+}
+#storiesSection .story-thumb img{
+  display:block!important;
+  width:100%!important;
+  height:100%!important;
+  object-fit:cover!important;
+  border:0!important;
+  border-radius:7px!important;
+  box-shadow:none!important;
+}
+#storiesSection .story-add .story-thumb{
+  display:grid!important;
+  place-items:center!important;
+  border:1px solid rgba(255,255,255,.18)!important;
+}
+#storiesSection .story-add .story-thumb:after{
+  width:100%!important;
+  height:100%!important;
+  border:0!important;
+  border-radius:6px!important;
+  box-shadow:none!important;
+  font-size:38px!important;
+}
+#storiesSection .story-name{display:none!important}
+@media(max-width:520px){
+  #storiesSection{width:calc(100% + 8px)!important;margin-left:-4px!important;margin-right:-4px!important;padding-left:3px!important;padding-right:3px!important}
+  #storiesSection .stories-list{gap:6px!important}
+  #storiesSection .story-tile{flex-basis:88px!important;width:88px!important;min-width:88px!important}
+  #storiesSection .story-thumb{width:84px!important;height:84px!important}
+}
+
 </style>
 </head>
 <body>
