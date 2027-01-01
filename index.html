@@ -523,6 +523,34 @@ body.global-design button:hover{filter:brightness(1.08)}
 .story-actions button{display:block;width:100%;font-size:14px;padding:10px 14px;white-space:nowrap;text-align:left}
 .story-actions .story-delete-action{display:block!important;background:#9f303b!important;color:#fff!important}
 
+
+/* Compact transition from Stories to Community Feed */
+#feedSection{
+  margin:0!important;
+  padding:0!important;
+  min-height:0!important;
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+}
+#feedSection .section-title{
+  margin:2px 0 3px!important;
+  padding:0 4px!important;
+  line-height:1.15!important;
+  font-size:14px!important;
+  background:transparent!important;
+}
+#feed{
+  margin-top:0!important;
+  padding-top:0!important;
+  gap:2px!important;
+}
+@media(max-width:520px){
+  #feedSection{margin:0!important;padding:0!important}
+  #feedSection .section-title{margin:1px 0 2px!important;padding:0 3px!important;font-size:13px!important}
+  #feed{margin-top:0!important;padding-top:0!important;gap:1px!important}
+}
+
 </style>
 </head>
 <body>
