@@ -766,33 +766,40 @@ async function cleanupMyExpiredStories(){
   if(deleteError)console.warn("Could not remove expired story record",deleteError);
  }
 }
+let storiesLoading=false;
 async function loadStories(){
  const list=document.getElementById("storiesList"),status=document.getElementById("storiesStatus");
- if(!list||!supabaseClient)return;
- const addButton=list.querySelector(".story-add");
- list.innerHTML="";
- if(addButton)list.appendChild(addButton);
- if(currentUser)await cleanupMyExpiredStories();
- const {data,error}=await supabaseClient.from("stories").select("id,user_id,author_name,image_url,caption,created_at,expires_at").gt("expires_at",new Date().toISOString()).order("created_at",{ascending:false}).limit(40);
- if(error){status.textContent="Stories could not load";console.error("Stories load failed",error);return}
- const stories=data||[];
- status.textContent=stories.length?stories.length+" active stories":"Be the first to share";
- stories.forEach(story=>{
-  const tile=document.createElement("button");tile.type="button";tile.className="story-tile";
-  const thumb=document.createElement("span");thumb.className="story-thumb";
-  const img=document.createElement("img");img.src=story.image_url;img.alt="";img.loading="lazy";thumb.appendChild(img);
-  const name=document.createElement("span");name.className="story-name";name.textContent=story.author_name||"Community member";
-  thumb.appendChild(name);
-  tile.append(thumb);
-  let holdTimer=null,actionOpened=false;
-  tile.addEventListener("pointerdown",()=>{actionOpened=false;holdTimer=setTimeout(()=>{actionOpened=true;showStoryActions(story,tile)},550)});
-  ["pointerup","pointerleave","pointercancel"].forEach(type=>tile.addEventListener(type,()=>{if(holdTimer)clearTimeout(holdTimer)}));
-  tile.addEventListener("contextmenu",e=>{e.preventDefault();actionOpened=true;showStoryActions(story,tile)});
-  tile.onclick=()=>{if(!actionOpened)openStoryViewer(story);actionOpened=false};
-  list.appendChild(tile);
- });
+ if(!list||!supabaseClient||storiesLoading)return;
+ storiesLoading=true;
+ try{
+  const addButton=list.querySelector(".story-add");
+  list.innerHTML="";
+  if(addButton)list.appendChild(addButton);
+  if(currentUser)await cleanupMyExpiredStories();
+  const {data,error}=await supabaseClient.from("stories").select("id,user_id,author_name,image_url,caption,created_at,expires_at").gt("expires_at",new Date().toISOString()).order("created_at",{ascending:false}).limit(40);
+  if(error){status.textContent="Stories could not load";console.error("Stories load failed",error);return}
+  const seen=new Set();
+  const stories=(data||[]).filter(story=>{
+   const key=(story.user_id||"")+"|"+(story.image_url||"");
+   if(seen.has(key))return false;
+   seen.add(key);return true;
+  });
+  status.textContent=stories.length?stories.length+" active stories":"Be the first to share";
+  stories.forEach(story=>{
+   const tile=document.createElement("button");tile.type="button";tile.className="story-tile";
+   const thumb=document.createElement("span");thumb.className="story-thumb";
+   const img=document.createElement("img");img.src=story.image_url;img.alt="";img.loading="lazy";thumb.appendChild(img);
+   const name=document.createElement("span");name.className="story-name";name.textContent=story.author_name||"Community member";
+   thumb.appendChild(name);tile.append(thumb);
+   let holdTimer=null,actionOpened=false;
+   tile.addEventListener("pointerdown",()=>{actionOpened=false;holdTimer=setTimeout(()=>{actionOpened=true;showStoryActions(story,tile)},550)});
+   ["pointerup","pointerleave","pointercancel"].forEach(type=>tile.addEventListener(type,()=>{if(holdTimer)clearTimeout(holdTimer)}));
+   tile.addEventListener("contextmenu",e=>{e.preventDefault();actionOpened=true;showStoryActions(story,tile)});
+   tile.onclick=()=>{if(!actionOpened)openStoryViewer(story);actionOpened=false};
+   list.appendChild(tile);
+  });
+ }finally{storiesLoading=false}
 }
-
 function closeStoryActions(){document.querySelectorAll(".story-actions").forEach(el=>el.remove())}
 function showStoryActions(story,tile){
  closeStoryActions();
