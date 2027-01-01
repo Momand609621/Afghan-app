@@ -619,8 +619,9 @@ body.global-design button:hover{filter:brightness(1.08)}
 <section class="stories-section" id="storiesSection" aria-label="Community stories">
  <div class="stories-heading"><h2>⭕ Stories / سټورۍ</h2><span id="storiesStatus" class="story-empty">Stories from the community</span></div>
  <div class="stories-list" id="storiesList">
-  <button type="button" class="story-tile story-add" onclick="document.getElementById('storyFile').click()"><span class="story-thumb"><img id="storyAddCover" alt=""></span><span class="story-name">Add story</span></button><button type="button" class="story-cover-edit" onclick="document.getElementById('storyCoverFile').click()">Set my photo</button>
+  <button type="button" class="story-tile story-add" onclick="document.getElementById('storyFile').click()"><span class="story-thumb"><img id="storyAddCover" alt=""></span><span class="story-name">Add story</span></button>
  </div>
+ <button type="button" class="story-cover-edit" onclick="document.getElementById('storyCoverFile').click()">Set my photo</button>
  <input id="storyFile" type="file" accept="image/*" hidden onchange="publishStory(event)">
  <input id="storyCoverFile" type="file" accept="image/*" hidden onchange="uploadStoryCover(event)">
 </section>
