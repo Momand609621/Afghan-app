@@ -969,13 +969,11 @@ async function refreshStoryReactions(){
 async function toggleStoryReaction(type){
  if(!activeReactionStory)return;
  if(!currentUser){alert("Please sign in to react to a story.");openSignInPanel();return}
- const {data:existing,error:readError}=await supabaseClient.from("story_reactions").select("id,reaction_type").eq("story_id",activeReactionStory.id).eq("user_id",currentUser.id).maybeSingle();
+ const {data:existing,error:readError}=await supabaseClient.from("story_reactions").select("id").eq("story_id",activeReactionStory.id).eq("user_id",currentUser.id).eq("reaction_type",type).maybeSingle();
  if(readError){alert("Could not load your reaction: "+readError.message);return}
  let result;
- if(existing&&existing.reaction_type===type){
+ if(existing){
   result=await supabaseClient.from("story_reactions").delete().eq("id",existing.id);
- }else if(existing){
-  result=await supabaseClient.from("story_reactions").update({reaction_type:type}).eq("id",existing.id);
  }else{
   result=await supabaseClient.from("story_reactions").insert({story_id:activeReactionStory.id,user_id:currentUser.id,reaction_type:type});
  }
