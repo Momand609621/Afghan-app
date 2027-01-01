@@ -551,10 +551,36 @@ body.global-design button:hover{filter:brightness(1.08)}
   #feed{margin-top:0!important;padding-top:0!important;gap:1px!important}
 }
 
+
+/* Put Community Feed label in the app header; remove the large green title band */
+header .brand{min-width:0;flex-wrap:nowrap}
+.header-feed-label{
+  display:inline-block;
+  margin-left:12px;
+  padding-left:12px;
+  border-left:1px solid rgba(255,255,255,.25);
+  color:#aab8ca;
+  font-size:13px;
+  font-weight:600;
+  white-space:nowrap;
+}
+#feedSection{display:none!important;height:0!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important}
+#storiesSection{margin-bottom:0!important;padding-bottom:0!important}
+#storiesSection .stories-list{padding-bottom:0!important;margin-bottom:0!important}
+#feed{margin:0!important;padding:0!important;gap:0!important}
+@media(max-width:520px){
+  header .brand{gap:7px;font-size:17px}
+  header .brand .globe{font-size:25px}
+  .header-feed-label{margin-left:5px;padding-left:7px;font-size:11px}
+  #storiesSection{margin-bottom:0!important;padding-bottom:0!important}
+  #storiesSection .stories-list{padding-bottom:0!important}
+  #feed{margin-top:0!important;padding-top:0!important;gap:0!important}
+}
+
 </style>
 </head>
 <body>
-<header><div class="brand"><span class="globe">🌐</span><span>Afghan App</span></div><div class="topControls"><button class="secondary" id="menuButton" type="button" aria-expanded="false" aria-controls="menuPanel" onclick="toggleMenu()">☰ Menu</button></div></header>
+<header><div class="brand"><span class="globe">🌐</span><span>Afghan App</span><span class="header-feed-label">Community Feed</span></div><div class="topControls"><button class="secondary" id="menuButton" type="button" aria-expanded="false" aria-controls="menuPanel" onclick="toggleMenu()">☰ Menu</button></div></header>
 <div class="stripe"></div>
 <main class="wrap">
 <div id="menuPanel" class="menuPanel hidden">
@@ -661,7 +687,7 @@ body.global-design button:hover{filter:brightness(1.08)}
  </div>
 </div>
 
-<section id="feedSection"><h2 class="section-title" id="feedTitle">Community Feed</h2></section>
+<section id="feedSection" aria-hidden="true"></section>
 <div class="feed" id="feed"></div>
 
 </main>
