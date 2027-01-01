@@ -519,9 +519,9 @@ body.global-design button:hover{filter:brightness(1.08)}
 
 
 /* Long-press story actions */
-.story-actions{position:fixed;z-index:50;display:flex;gap:6px;padding:8px;background:#101d30;border:1px solid #60748c;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.45)}
-.story-actions button{font-size:13px;padding:9px 11px;white-space:nowrap}
-.story-actions .story-delete-action{background:#9f303b}
+.story-actions{position:fixed;z-index:99999;display:flex;flex-direction:column;gap:5px;min-width:132px;padding:8px;background:#101d30;border:1px solid #60748c;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.55);pointer-events:auto}
+.story-actions button{display:block;width:100%;font-size:14px;padding:10px 14px;white-space:nowrap;text-align:left}
+.story-actions .story-delete-action{display:block!important;background:#9f303b!important;color:#fff!important}
 
 </style>
 </head>
