@@ -726,7 +726,7 @@ header .brand{min-width:0;flex-wrap:nowrap}
 <h2 id="accountTitle">Your account</h2>
 <p class="muted" id="accountHint">Create a free account or sign in to publish posts online.</p>
 <div class="formrow hidden" id="accountFields"><input id="email" type="email" autocomplete="email" placeholder="Email address"><input id="password" type="password" autocomplete="current-password" placeholder="Password"></div>
-<div class="actions"><button class="secondary" onclick="openSignInFields()" id="signinBtn">Sign in</button><button type="button" class="secondary hidden" onclick="cancelSignInFields()" id="cancelSigninBtn">Cancel</button><button class="secondary hidden" onclick="signOut()" id="signoutBtn">Sign out</button></div>
+<div class="actions"><button type="button" class="secondary" onclick="openSignInFields()" id="signinBtn">Sign in</button><button type="button" class="secondary hidden" onclick="signIn()" id="signInSubmitBtn">Sign in</button><button type="button" class="secondary hidden" onclick="cancelSignInFields()" id="cancelSigninBtn">Cancel</button><button type="button" class="secondary hidden" onclick="signOut()" id="signoutBtn">Sign out</button></div>
 <p class="muted" id="accountStatus" aria-live="polite">Connecting to the account service…</p>
 </section>
 <section id="composer" class="card">
@@ -778,26 +778,23 @@ async function ensureSignedIn(){
  catch(e){console.error("Could not verify sign-in",e);currentUser=null;return false}
 }
 function openSignInFields(){
- const fields=document.getElementById("accountFields");
- fields.classList.remove("hidden");
- document.getElementById("signinBtn").classList.remove("hidden");
- document.getElementById("signinBtn").textContent="Sign in";
- document.getElementById("signinBtn").onclick=signIn;
- document.getElementById("cancelSigninBtn").classList.remove("hidden");
- document.getElementById("accountStatus").textContent="Enter your email and password, then tap Sign in.";
- document.getElementById("email").focus();
-}
-function cancelSignInFields(){
- document.getElementById("accountFields").classList.add("hidden");
- document.getElementById("cancelSigninBtn").classList.add("hidden");
- document.getElementById("signinBtn").classList.remove("hidden");
- document.getElementById("signinBtn").textContent="Sign in";
- document.getElementById("signinBtn").onclick=openSignInFields;
- document.getElementById("accountStatus").textContent="Not signed in. Tap Sign in to continue.";
- document.getElementById("email").value="";
- document.getElementById("password").value="";
-}
-function openSignInPanel(){
+  document.getElementById("accountFields").classList.remove("hidden");
+  document.getElementById("signinBtn").classList.add("hidden");
+  document.getElementById("signInSubmitBtn").classList.remove("hidden");
+  document.getElementById("cancelSigninBtn").classList.remove("hidden");
+  document.getElementById("accountStatus").textContent="Enter your email and password, then tap Sign in.";
+  document.getElementById("email").focus();
+ }
+ function cancelSignInFields(){
+  document.getElementById("accountFields").classList.add("hidden");
+  document.getElementById("signInSubmitBtn").classList.add("hidden");
+  document.getElementById("cancelSigninBtn").classList.add("hidden");
+  document.getElementById("signinBtn").classList.remove("hidden");
+  document.getElementById("accountStatus").textContent="Not signed in. Tap Sign in to continue.";
+  document.getElementById("email").value="";
+  document.getElementById("password").value="";
+ }
+ function openSignInPanel(){
  const panel=document.getElementById("menuPanel"),button=document.getElementById("menuButton");
  panel.classList.remove("hidden");button.setAttribute("aria-expanded","true");button.textContent="✕ Close";
  openSignInFields();
