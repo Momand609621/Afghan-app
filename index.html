@@ -1198,7 +1198,7 @@ function previewPostImage(event){const file=event.target.files?.[0];if(!file){cl
   const videoStream=canvas.captureStream(30);stream=new MediaStream([...videoStream.getVideoTracks()]);
   try{
    const AudioCtx=window.AudioContext||window.webkitAudioContext;
-   if(AudioCtx){audioContext=new AudioCtx();await audioContext.resume();source=audioContext.createMediaElementSource(video);const destination=audioContext.createMediaStreamDestination();gain=audioContext.createGain();gain.gain.value=0;source.connect(destination);source.connect(gain);gain.connect(audioContext.destination);destination.stream.getAudioTracks().forEach(t=>stream.addTrack(t))}
+   if(AudioCtx){audioContext=new AudioCtx();await audioContext.resume();source=audioContext.createMediaElementSource(video);const destination=audioContext.createMediaStreamDestination();gain=audioContext.createGain();gain.gain.value=0;source.connect(destination);source.connect(gain);gain.connect(audioContext.destination);const audioTracks=destination.stream.getAudioTracks();if(!audioTracks.length)return file;audioTracks.forEach(t=>stream.addTrack(t))}else{return file}
   }catch(audioError){/* Continue with silent video if audio capture is unavailable. */}
   const types=["video/mp4;codecs=h264,aac","video/mp4","video/webm;codecs=vp8,opus","video/webm"];
   const mimeType=types.find(t=>MediaRecorder.isTypeSupported(t))||"";
