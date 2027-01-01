@@ -1051,41 +1051,52 @@ const GLOBAL_DESIGN_ADMIN_EMAIL="zakirmomand72@gmail.com";
   if(!allowed){const panel=document.getElementById("globalDesignPanel");if(panel)panel.classList.add("hidden")}
  }
  function updateAccountButton(){}
-let mediaEditorReturnTarget="profile";
+let mediaEditorReturnTarget="profile",mediaEditorFile=null,mediaEditorUrl="",mediaEditorKind="photo",mediaEditorRotation=0;
 function openMediaEditor(kind,returnTarget="profile"){
- mediaEditorReturnTarget=returnTarget;
- const panel=document.getElementById("mediaEditorPanel");
- const title=document.getElementById("mediaEditorTitle");
- const help=document.getElementById("mediaEditorHelp");
- const file=document.getElementById("mediaEditorFile");
- const preview=document.getElementById("mediaEditorPreview");
+ mediaEditorReturnTarget=returnTarget;mediaEditorKind=kind==="video"?"video":"photo";mediaEditorFile=null;mediaEditorRotation=0;
+ const panel=document.getElementById("mediaEditorPanel"),title=document.getElementById("mediaEditorTitle"),help=document.getElementById("mediaEditorHelp"),file=document.getElementById("mediaEditorFile"),preview=document.getElementById("mediaEditorPreview");
  if(!panel||!file||!preview)return;
- title.textContent=kind==="video"?"🎬 Video Editor":"🖼️ Photo Editor";
- help.textContent=kind==="video"?"Choose a video. Editing tools will include trimming, cover image, filters and text.":"Choose a photo. Editing tools will include crop, rotate, filters, brightness, frames and text.";
- file.accept=kind==="video"?"video/*":"image/*";
- file.value="";preview.innerHTML="";
- panel.classList.remove("hidden");
- panel.scrollIntoView({behavior:"smooth",block:"start"});
+ title.textContent=mediaEditorKind==="video"?"🎬 Video Editor":"🖼️ Photo Editor";
+ help.textContent=mediaEditorKind==="video"?"Select a video to preview filters and trim points.":"Select a photo to crop, rotate, adjust light and add text.";
+ file.accept=mediaEditorKind==="video"?"video/*":"image/*";file.value="";preview.innerHTML="";
+ panel.classList.remove("hidden");panel.scrollIntoView({behavior:"smooth",block:"start"});
 }
 function loadMediaEditorFile(event){
  const file=event.target.files&&event.target.files[0],preview=document.getElementById("mediaEditorPreview");
  if(!file||!preview)return;
  if(mediaEditorReturnTarget==="profile"&&!currentUser){alert("Please sign in first.");event.target.value="";return}
- if(file.type.startsWith("image/")){
-  const url=URL.createObjectURL(file);preview.innerHTML="";
-  const img=document.createElement("img");img.src=url;img.alt="Selected photo";img.style.cssText="display:block;max-width:100%;max-height:55vh;object-fit:contain;border-radius:12px";
-  preview.appendChild(img);
- }else if(file.type.startsWith("video/")){
-  const url=URL.createObjectURL(file);preview.innerHTML="";
-  const video=document.createElement("video");video.src=url;video.controls=true;video.playsInline=true;video.style.cssText="display:block;width:100%;max-height:55vh;border-radius:12px";
-  preview.appendChild(video);
- }else{alert("Choose an image or video file.");event.target.value="";return}
- const note=document.createElement("p");note.className="settings-help";note.textContent="Preview loaded. The full editing controls and save/export workflow are the next implementation step; your original file has not been changed.";preview.appendChild(note);
+ const valid=mediaEditorKind==="video"?file.type.startsWith("video/"):file.type.startsWith("image/");
+ if(!valid){alert(mediaEditorKind==="video"?"Choose a video file.":"Choose an image file.");event.target.value="";return}
+ if(mediaEditorUrl)URL.revokeObjectURL(mediaEditorUrl);
+ mediaEditorFile=file;mediaEditorUrl=URL.createObjectURL(file);mediaEditorRotation=0;preview.innerHTML="";
+ if(mediaEditorKind==="photo"){
+  const canvas=document.createElement("canvas");canvas.id="mediaEditorCanvas";canvas.style.cssText="display:block;width:100%;max-height:55vh;object-fit:contain;border-radius:12px;background:#0b1220";
+  const img=new Image();img.id="mediaEditorSource";img.onload=()=>{canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;drawMediaEditorPhoto()};img.src=mediaEditorUrl;preview.appendChild(canvas);
+  const controls=document.createElement("div");controls.className="settings-card";controls.style.marginTop="12px";
+  controls.innerHTML='<label>Filter <select id="meFilter" onchange="drawMediaEditorPhoto()"><option value="none">Original</option><option value="grayscale(1)">Black & white</option><option value="sepia(1)">Sepia</option><option value="saturate(1.7)">Vivid</option><option value="contrast(1.25)">High contrast</option></select></label><label style="display:block;margin-top:10px">Brightness <input id="meBrightness" type="range" min="50" max="160" value="100" oninput="drawMediaEditorPhoto()"></label><label style="display:block;margin-top:10px">Contrast <input id="meContrast" type="range" min="50" max="160" value="100" oninput="drawMediaEditorPhoto()"></label><label style="display:block;margin-top:10px">Crop / Zoom <input id="meZoom" type="range" min="100" max="180" value="100" oninput="drawMediaEditorPhoto()"></label><label style="display:block;margin-top:10px">Text on photo <input id="meText" type="text" maxlength="80" placeholder="Write text…" oninput="drawMediaEditorPhoto()"></label><div class="actions"><button type="button" class="secondary" onclick="rotateMediaEditorPhoto()">↻ Rotate</button><button type="button" onclick="downloadEditedPhoto()">Save edited photo</button></div>';
+  preview.appendChild(controls);
+ }else{
+  const video=document.createElement("video");video.id="mediaEditorVideo";video.src=mediaEditorUrl;video.controls=true;video.playsInline=true;video.preload="metadata";video.style.cssText="display:block;width:100%;max-height:55vh;border-radius:12px;background:#0b1220";preview.appendChild(video);
+  const controls=document.createElement("div");controls.className="settings-card";controls.style.marginTop="12px";
+  controls.innerHTML='<label>Preview filter <select id="meVideoFilter" onchange="updateMediaEditorVideo()"><option value="none">Original</option><option value="grayscale(1)">Black & white</option><option value="sepia(1)">Sepia</option><option value="saturate(1.7)">Vivid</option><option value="contrast(1.25)">High contrast</option></select></label><label style="display:block;margin-top:10px">Brightness <input id="meVideoBrightness" type="range" min="50" max="160" value="100" oninput="updateMediaEditorVideo()"></label><label style="display:block;margin-top:10px">Trim start (seconds) <input id="meTrimStart" type="number" min="0" step="0.1" value="0" style="width:100%" onchange="seekMediaEditorVideo()"></label><label style="display:block;margin-top:10px">Trim end (seconds) <input id="meTrimEnd" type="number" min="0" step="0.1" value="0" style="width:100%" onchange="seekMediaEditorVideo()"></label><p class="settings-help">Video filters and trim points are preview controls only in this version. Exporting a trimmed/filtered video is not yet available.</p>';
+  preview.appendChild(controls);video.addEventListener("loadedmetadata",()=>{const end=document.getElementById("meTrimEnd");if(end)end.value=video.duration.toFixed(1)});
+  video.addEventListener("timeupdate",()=>{const end=Number(document.getElementById("meTrimEnd")?.value);if(end>0&&video.currentTime>=end)video.pause()});
+ }
+ const note=document.createElement("p");note.className="settings-help";note.textContent="Your original file is unchanged. Save edited photo downloads a new copy to your device.";preview.appendChild(note);
 }
-function closeMediaEditor(){
- const panel=document.getElementById("mediaEditorPanel");if(panel)panel.classList.add("hidden");
- if(mediaEditorReturnTarget==="profile"){document.getElementById("myProfile").scrollIntoView({behavior:"smooth",block:"start"})}
+function drawMediaEditorPhoto(){
+ const canvas=document.getElementById("mediaEditorCanvas"),img=document.getElementById("mediaEditorSource");if(!canvas||!img||!img.complete||!img.naturalWidth)return;
+ const ctx=canvas.getContext("2d"),zoom=Number(document.getElementById("meZoom")?.value||100)/100,brightness=Number(document.getElementById("meBrightness")?.value||100),contrast=Number(document.getElementById("meContrast")?.value||100),filter=document.getElementById("meFilter")?.value||"none",textValue=document.getElementById("meText")?.value||"";
+ const rotated=Math.abs(mediaEditorRotation)%180===90;canvas.width=rotated?img.naturalHeight:img.naturalWidth;canvas.height=rotated?img.naturalWidth:img.naturalHeight;
+ ctx.save();ctx.translate(canvas.width/2,canvas.height/2);ctx.rotate(mediaEditorRotation*Math.PI/180);ctx.filter=filter+" brightness("+brightness+"%) contrast("+contrast+"%)";
+ const scale=zoom,sw=img.naturalWidth/scale,sh=img.naturalHeight/scale;ctx.drawImage(img,-sw/2,-sh/2,sw,sh);ctx.restore();
+ if(textValue){ctx.save();ctx.font=Math.max(24,canvas.width*.055)+"px sans-serif";ctx.textAlign="center";ctx.lineWidth=Math.max(3,canvas.width*.006);ctx.strokeStyle="#000";ctx.fillStyle="#fff";ctx.strokeText(textValue,canvas.width/2,canvas.height*.88);ctx.fillText(textValue,canvas.width/2,canvas.height*.88);ctx.restore()}
 }
+function rotateMediaEditorPhoto(){mediaEditorRotation=(mediaEditorRotation+90)%360;drawMediaEditorPhoto()}
+function downloadEditedPhoto(){const canvas=document.getElementById("mediaEditorCanvas");if(!canvas)return;canvas.toBlob(blob=>{if(!blob){alert("Could not export this photo.");return}const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="afghan-app-edited-photo.jpg";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000)},"image/jpeg",.92)}
+function updateMediaEditorVideo(){const video=document.getElementById("mediaEditorVideo");if(!video)return;const filter=document.getElementById("meVideoFilter")?.value||"none",brightness=Number(document.getElementById("meVideoBrightness")?.value||100);video.style.filter=filter+" brightness("+brightness+"%)"}
+function seekMediaEditorVideo(){const video=document.getElementById("mediaEditorVideo"),start=Number(document.getElementById("meTrimStart")?.value||0),end=Number(document.getElementById("meTrimEnd")?.value||0);if(!video)return;if(end>0&&start>=end){alert("Trim end must be later than trim start.");return}video.currentTime=Math.max(0,start)}
+function closeMediaEditor(){const panel=document.getElementById("mediaEditorPanel");if(panel)panel.classList.add("hidden");if(mediaEditorUrl){URL.revokeObjectURL(mediaEditorUrl);mediaEditorUrl=""}mediaEditorFile=null;if(mediaEditorReturnTarget==="profile")document.getElementById("myProfile").scrollIntoView({behavior:"smooth",block:"start"})}
 function getProfileDesign(){return currentUser?.user_metadata?.profile_design||{}}
 function applyProfileDesign(){const s=getProfileDesign(),p=document.getElementById("myProfile");if(!p)return;p.style.setProperty("--profile-bg",s.background||"#142238");p.dataset.photoStyle=s.photoStyle||"full";p.dataset.infoStyle=s.infoStyle||"overlay";p.dataset.divider=s.divider||"on";p.style.setProperty("--sep-c1",s.separatorColor1||"#111111");p.style.setProperty("--sep-c2",s.separatorColor2||"#d83b45");p.style.setProperty("--sep-c3",s.separatorColor3||"#168b52");p.style.setProperty("--sep-thickness",(s.separatorThickness||"3")+"px");p.style.setProperty("--sep-pattern",s.separatorPattern||"solid");p.querySelectorAll(".post-divider span").forEach(el=>el.textContent=s.separatorSymbol||"✿");const b=document.getElementById("profileBackground"),ph=document.getElementById("profilePhotoStyle"),inf=document.getElementById("profileInfoStyle"),d=document.getElementById("profileDivider");if(b)b.value=s.background||"#142238";if(ph)ph.value=p.dataset.photoStyle;if(inf)inf.value=p.dataset.infoStyle;if(d)d.value=p.dataset.divider;for(const [id,key,def] of [["separatorColor1","separatorColor1","#111111"],["separatorColor2","separatorColor2","#d83b45"],["separatorColor3","separatorColor3","#168b52"],["separatorPattern","separatorPattern","solid"],["separatorSymbol","separatorSymbol","✿"],["separatorThickness","separatorThickness","3"]]){const el=document.getElementById(id);if(el)el.value=s[key]||def}}
 async function changeProfileSetting(key,value){if(!currentUser||!supabaseClient){alert("Please sign in first.");return}const design={...getProfileDesign(),[key]:value};const {error}=await supabaseClient.auth.updateUser({data:{profile_design:design}});if(error){alert("Could not save profile setting: "+error.message);return}currentUser.user_metadata={...currentUser.user_metadata,profile_design:design};applyProfileDesign()}
