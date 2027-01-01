@@ -617,6 +617,34 @@ header .brand{min-width:0;flex-wrap:nowrap}
 .story-add.has-cover .story-thumb img{display:block;position:absolute;inset:0;z-index:1}
 @media(prefers-reduced-motion:reduce){.story-orbit{animation:none!important}}
 
+
+/* Make the globe itself visibly rotate inside the Add Story button */
+#storiesSection .story-add .story-globe-ball{
+  display:block!important;
+  animation:story-ball-turn 4s linear infinite!important;
+  transform-origin:50% 50%;
+  will-change:transform;
+}
+#storiesSection .story-add .story-orbit{
+  animation-duration:2.2s!important;
+}
+#storiesSection .story-add .story-globe{
+  animation:story-globe-float 3s ease-in-out infinite alternate;
+}
+@keyframes story-ball-turn{
+  from{transform:rotateY(0deg) rotate(0deg)}
+  to{transform:rotateY(360deg) rotate(360deg)}
+}
+@keyframes story-globe-float{
+  from{scale:.94}
+  to{scale:1.04}
+}
+@media(prefers-reduced-motion:reduce){
+  #storiesSection .story-add .story-globe-ball,
+  #storiesSection .story-add .story-globe,
+  #storiesSection .story-add .story-orbit{animation:none!important}
+}
+
 </style>
 </head>
 <body>
