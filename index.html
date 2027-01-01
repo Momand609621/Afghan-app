@@ -883,8 +883,8 @@ function renderPostItems(posts,rootId="feed",isProfile=false){
    const reactions=onlineReactions.filter(x=>x.post_id===item.id);
    const likes=reactions.filter(x=>x.reaction==="like"), hearts=reactions.filter(x=>x.reaction==="heart");
    const bar=document.createElement("div");bar.className="reaction-bar";
-   const like=document.createElement("button");like.type="button";like.className="secondary reaction-button";like.textContent="👍 Like ("+likes.length+")";like.onclick=()=>toggleReaction(item.id,"like");
-   const heart=document.createElement("button");heart.type="button";heart.className="secondary reaction-button";heart.textContent="❤️ Heart ("+hearts.length+")";heart.onclick=()=>toggleReaction(item.id,"heart");
+   const like=document.createElement("button");like.type="button";like.className="secondary reaction-button";like.textContent="👍 Like ("+likes.length+")";like.onclick=(e)=>{e.preventDefault();e.stopPropagation();toggleReaction(item.id,"like")};
+   const heart=document.createElement("button");heart.type="button";heart.className="secondary reaction-button";heart.textContent="❤️ Heart ("+hearts.length+")";heart.onclick=(e)=>{e.preventDefault();e.stopPropagation();toggleReaction(item.id,"heart")};
    const names=document.createElement("button");names.type="button";names.className="secondary reaction-button";names.textContent="Who reacted?";names.onclick=()=>{const all=[...likes,...hearts];alert(all.length?all.map(x=>(x.author_name||"Community member")+" — "+(x.reaction==="like"?"👍 Like":"❤️ Heart")).join("\\n"):"No reactions yet.")};
    const comments=onlineComments.filter(x=>x.post_id===item.id);
    const commentToggle=document.createElement("button");commentToggle.type="button";commentToggle.className="secondary reaction-button";commentToggle.textContent="💬 Comments ("+comments.length+")";commentToggle.setAttribute("aria-expanded","false");
@@ -908,11 +908,13 @@ function renderPostItems(posts,rootId="feed",isProfile=false){
 async function toggleReaction(postId,reaction){
  if(!supabaseClient){alert("Connection is not ready. Please reload the page.");return}
  if(!await ensureSignedIn()){openSignInPanel();return}
+ const savedScrollY=window.scrollY;
  try{
   const existing=onlineReactions.find(x=>x.post_id===postId&&x.user_id===currentUser.id&&x.reaction===reaction);
   if(existing){const {error}=await supabaseClient.from("post_reactions").delete().eq("id",existing.id);if(error)throw error}
   else{const authorName=getUserDisplayName(currentUser);const {error}=await supabaseClient.from("post_reactions").insert({post_id:postId,user_id:currentUser.id,reaction,author_name:authorName});if(error)throw error}
-  await loadOnlinePosts()
+  await loadOnlinePosts();
+  requestAnimationFrame(()=>window.scrollTo({top:savedScrollY,behavior:"instant"}));
  }catch(error){alert("Reaction failed: "+(error.message||"Please try again."))}
 }
 async function addOnlineComment(postId,value){
