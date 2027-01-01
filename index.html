@@ -58,7 +58,12 @@ footer{text-align:center;color:var(--muted);padding:25px;font-size:13px}
 .story-empty{font-size:13px;color:#64748b;margin:2px 0 4px}
 .story-viewer{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.94);display:flex;align-items:center;justify-content:center;padding:16px}
 .story-viewer[hidden]{display:none!important}
-.story-viewer-inner{position:relative;width:min(100%,520px);height:min(82vh,760px);display:flex;flex-direction:column;align-items:center;justify-content:center}
+.story-viewer-inner{position:relative;width:min(100%,520px);height:min(92vh,820px);max-height:92vh;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;overflow-y:auto;overscroll-behavior:contain;padding:34px 8px 12px;gap:8px}
+.story-viewer video{position:relative;z-index:1;display:block;width:100%;max-height:54vh;min-height:120px;object-fit:contain;flex:0 1 auto}
+.story-viewer #storySoundBtn{position:relative;z-index:4;flex:0 0 auto}
+.story-viewer-caption{flex:0 0 auto}
+.story-reactions{position:relative;z-index:10;display:flex!important;flex:0 0 auto;pointer-events:auto!important;margin-top:4px}
+.story-reactions button{position:relative;z-index:11;pointer-events:auto!important;touch-action:manipulation;cursor:pointer;min-height:44px}
 .story-viewer img{max-width:100%;max-height:100%;object-fit:contain;border-radius:12px}
 .story-viewer-caption{color:white;text-align:center;padding:12px;max-width:100%;overflow-wrap:anywhere}
 .story-viewer-close{position:absolute;top:8px;right:8px;z-index:2;background:rgba(20,30,45,.85);font-size:20px;padding:7px 12px}
@@ -1036,17 +1041,18 @@ async function refreshStoryReactions(){
  document.getElementById("storyHeartBtn").classList.toggle("selected",!!mine&&mine.reaction_type==="heart");
 }
 async function toggleStoryReaction(type){
- if(!activeReactionStory)return;
- if(!currentUser){alert("Please sign in to react to a story.");openSignInPanel();return}
- const {data:existing,error:readError}=await supabaseClient.from("story_reactions").select("id").eq("story_id",activeReactionStory.id).eq("user_id",currentUser.id).eq("reaction_type",type).maybeSingle();
- if(readError){alert("Could not load your reaction: "+readError.message);return}
+ if(!activeReactionStory||!supabaseClient)return;
+ if(!await ensureSignedIn()){alert("Please sign in to react to a story.");openSignInPanel();return}
+ const storyId=activeReactionStory.id,userId=currentUser.id;
+ const {data:existing,error:readError}=await supabaseClient.from("story_reactions").select("id").eq("story_id",storyId).eq("user_id",userId).eq("reaction_type",type).maybeSingle();
+ if(readError){alert("Could not load your story reaction: "+readError.message);console.error(readError);return}
  let result;
  if(existing){
   result=await supabaseClient.from("story_reactions").delete().eq("id",existing.id);
  }else{
-  result=await supabaseClient.from("story_reactions").insert({story_id:activeReactionStory.id,user_id:currentUser.id,reaction_type:type});
+  result=await supabaseClient.from("story_reactions").insert({story_id:storyId,user_id:userId,reaction_type:type});
  }
- if(result.error){alert("Reaction could not be saved: "+result.error.message);return}
+ if(result.error){alert("Story reaction was blocked: "+result.error.message);console.error(result.error);return}
  await refreshStoryReactions();
 }
 let storyDraftFile=null,storyDraftUrl="";
