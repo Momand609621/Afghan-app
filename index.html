@@ -645,6 +645,7 @@ header .brand{min-width:0;flex-wrap:nowrap}
   #storiesSection .story-add .story-orbit{animation:none!important}
 }
 
+.story-reactions{display:flex;justify-content:center;gap:10px;width:100%;padding:12px 4px}.story-reactions button{flex:1;max-width:180px;border:1px solid #64748b;border-radius:22px;padding:10px 14px;background:#18283d;color:#fff;font-size:15px;font-weight:700}.story-reactions button.selected{background:#e7f0ff;color:#10243b;border-color:#fff;box-shadow:0 0 0 2px #fff5}.story-reactions button span{margin-left:5px;font-weight:800}
 </style>
 </head>
 <body>
@@ -752,6 +753,10 @@ header .brand{min-width:0;flex-wrap:nowrap}
   <div class="story-viewer-top"><span id="storyViewerAuthor"></span><button type="button" class="story-viewer-close" onclick="closeStoryViewer()">✕</button></div>
   <img id="storyViewerImage" alt="Community story">
   <div class="story-viewer-caption" id="storyViewerCaption"></div>
+  <div class="story-reactions" id="storyReactions">
+   <button type="button" id="storyLikeBtn" onclick="toggleStoryReaction('like')">👍 Like <span id="storyLikeCount">0</span></button>
+   <button type="button" id="storyHeartBtn" onclick="toggleStoryReaction('heart')">❤️ Heart <span id="storyHeartCount">0</span></button>
+  </div>
  </div>
 </div>
 
@@ -939,14 +944,44 @@ function showStoryActions(story,tile){
  setTimeout(()=>document.addEventListener("pointerdown",function outside(e){if(!menu.contains(e.target)){closeStoryActions();document.removeEventListener("pointerdown",outside)}},{once:true}),0);
 }
 
-function openStoryViewer(story){
+let activeReactionStory=null;
+async function openStoryViewer(story){
+ activeReactionStory=story;
  const viewer=document.getElementById("storyViewer");
  document.getElementById("storyViewerImage").src=story.image_url;
  document.getElementById("storyViewerAuthor").textContent=story.author_name||"Community member";
  document.getElementById("storyViewerCaption").textContent=story.caption||"";
  viewer.hidden=false;
+ await refreshStoryReactions();
 }
-function closeStoryViewer(){const viewer=document.getElementById("storyViewer");viewer.hidden=true;document.getElementById("storyViewerImage").removeAttribute("src")}
+function closeStoryViewer(){const viewer=document.getElementById("storyViewer");viewer.hidden=true;document.getElementById("storyViewerImage").removeAttribute("src");activeReactionStory=null}
+async function refreshStoryReactions(){
+ if(!activeReactionStory||!supabaseClient)return;
+ const {data,error}=await supabaseClient.from("story_reactions").select("reaction_type,user_id").eq("story_id",activeReactionStory.id);
+ if(error){console.error("Story reactions could not load",error);return}
+ const rows=data||[],likes=rows.filter(x=>x.reaction_type==="like"),hearts=rows.filter(x=>x.reaction_type==="heart");
+ document.getElementById("storyLikeCount").textContent=likes.length;
+ document.getElementById("storyHeartCount").textContent=hearts.length;
+ const mine=currentUser?rows.find(x=>x.user_id===currentUser.id):null;
+ document.getElementById("storyLikeBtn").classList.toggle("selected",!!mine&&mine.reaction_type==="like");
+ document.getElementById("storyHeartBtn").classList.toggle("selected",!!mine&&mine.reaction_type==="heart");
+}
+async function toggleStoryReaction(type){
+ if(!activeReactionStory)return;
+ if(!currentUser){alert("Please sign in to react to a story.");openSignInPanel();return}
+ const {data:existing,error:readError}=await supabaseClient.from("story_reactions").select("id,reaction_type").eq("story_id",activeReactionStory.id).eq("user_id",currentUser.id).maybeSingle();
+ if(readError){alert("Could not load your reaction: "+readError.message);return}
+ let result;
+ if(existing&&existing.reaction_type===type){
+  result=await supabaseClient.from("story_reactions").delete().eq("id",existing.id);
+ }else if(existing){
+  result=await supabaseClient.from("story_reactions").update({reaction_type:type}).eq("id",existing.id);
+ }else{
+  result=await supabaseClient.from("story_reactions").insert({story_id:activeReactionStory.id,user_id:currentUser.id,reaction_type:type});
+ }
+ if(result.error){alert("Reaction could not be saved: "+result.error.message);return}
+ await refreshStoryReactions();
+}
 async function publishStory(event){
  const input=event.target,file=input.files&&input.files[0];input.value="";
  if(!file)return;
