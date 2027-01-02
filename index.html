@@ -812,8 +812,19 @@ try { if (window.supabase && window.supabase.createClient) supabaseClient = wind
 let currentUser = null;
 async function ensureSignedIn(){
  if(!supabaseClient)return false;
- try{const {data,error}=await supabaseClient.auth.getUser();if(error)throw error;currentUser=data.user||null;return !!currentUser}
- catch(e){console.error("Could not verify sign-in",e);currentUser=null;return false}
+ try{
+  const {data,error}=await supabaseClient.auth.getUser();
+  if(!error&&data.user){currentUser=data.user;return true}
+  console.warn("getUser did not return an authenticated user; checking the saved session",error||"No user returned");
+ }catch(e){console.warn("getUser could not verify the session; checking the saved session",e)}
+ try{
+  const {data,error}=await supabaseClient.auth.getSession();
+  if(error)throw error;
+  const sessionUser=data.session?.user||null;
+  if(sessionUser){currentUser=sessionUser;return true}
+ }catch(e){console.error("Could not read the saved sign-in session",e)}
+ currentUser=null;
+ return false;
 }
 let accountFormMode="signin";
 function openSignUpFields(){
