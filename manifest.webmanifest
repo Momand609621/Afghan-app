@@ -1,0 +1,12 @@
+{
+  "id": "./",
+  "name": "Afghan App",
+  "short_name": "Afghan App",
+  "description": "Connect with friends and community on Afghan App.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#101b2d",
+  "theme_color": "#101b2d",
+  "orientation": "portrait"
+}
