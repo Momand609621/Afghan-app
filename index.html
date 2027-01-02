@@ -748,7 +748,7 @@ header .brand{min-width:0;flex-wrap:nowrap}
 <section class="card" id="accountBox">
 <h2 id="accountTitle">Your account</h2>
 <p class="muted" id="accountHint">Create a free account or sign in to publish posts online.</p>
-<div class="formrow hidden" id="accountFields"><input id="firstName" autocomplete="given-name" placeholder="First name"><input id="lastName" autocomplete="family-name" placeholder="Last name"><input id="phone" type="tel" autocomplete="tel" placeholder="Phone number (include country code, e.g. +1)"><input id="email" type="email" autocomplete="email" placeholder="Email address"><input id="password" type="password" autocomplete="new-password" placeholder="Create password (6+ characters)"><input id="emailCode" inputmode="numeric" autocomplete="one-time-code" placeholder="Enter 6-digit code" class="hidden"></div>
+<div class="formrow hidden" id="accountFields"><input id="firstName" autocomplete="given-name" placeholder="First name"><input id="lastName" autocomplete="family-name" placeholder="Last name"><input id="email" type="email" autocomplete="email" placeholder="Email address"><input id="emailCode" inputmode="numeric" autocomplete="one-time-code" placeholder="Enter 6-digit code" class="hidden"></div>
 <div class="actions"><button type="button" class="secondary" id="signupBtn" onclick="openSignUpFields()">Create account</button><button type="button" class="secondary" onclick="openSignInFields()" id="signinBtn">Sign in</button><button type="button" class="secondary hidden" onclick="createAccount()" id="createAccountBtn">Create account</button><button type="button" class="secondary hidden" onclick="signIn()" id="signInSubmitBtn">Sign in</button><button type="button" class="secondary hidden" onclick="verifyEmailCode()" id="verifyCodeBtn">Verify code</button><button type="button" class="secondary hidden" onclick="cancelSignInFields()" id="cancelSigninBtn">Cancel</button><button type="button" class="secondary hidden" onclick="signOut()" id="signoutBtn">Sign out</button></div>
 <p class="muted" id="accountStatus" aria-live="polite">Connecting to the account service…</p>
 </section>
@@ -819,7 +819,8 @@ let accountFormMode="signin";
 function openSignUpFields(){
  accountFormMode="signup";
  document.getElementById("accountFields").classList.remove("hidden");
- ["firstName","lastName","phone","password"].forEach(id=>document.getElementById(id).classList.remove("hidden"));
+ ["firstName","lastName","email"].forEach(id=>document.getElementById(id).classList.remove("hidden"));
+  ["phone","password"].forEach(id=>{const el=document.getElementById(id);if(el)el.classList.add("hidden")});
  document.getElementById("emailCode").classList.add("hidden");
  document.getElementById("signupBtn").classList.add("hidden");
  document.getElementById("signinBtn").classList.add("hidden");
@@ -827,7 +828,7 @@ function openSignUpFields(){
  document.getElementById("signInSubmitBtn").classList.add("hidden");
  document.getElementById("verifyCodeBtn").classList.add("hidden");
  document.getElementById("cancelSigninBtn").classList.remove("hidden");
- document.getElementById("accountStatus").textContent="Enter your first name, last name, phone number, email, and create a password.";
+ document.getElementById("accountStatus").textContent="Enter your first name, last name, and email. We will send a 6-digit code to create your account.";
  document.getElementById("firstName").focus();
 }
 function openSignInFields(){
@@ -850,7 +851,7 @@ function cancelSignInFields(){
  ["createAccountBtn","signInSubmitBtn","verifyCodeBtn","cancelSigninBtn"].forEach(id=>document.getElementById(id).classList.add("hidden"));
  document.getElementById("signupBtn").classList.remove("hidden");
  document.getElementById("signinBtn").classList.remove("hidden");
- ["firstName","lastName","phone","email","password","emailCode"].forEach(id=>{const el=document.getElementById(id);el.value="";if(id!=="email")el.classList.add("hidden")});
+ ["firstName","lastName","email","emailCode","phone","password"].forEach(id=>{const el=document.getElementById(id);if(el){el.value="";if(id!=="email")el.classList.add("hidden")}});
  document.getElementById("accountStatus").textContent="Not signed in. Create an account or sign in.";
  }
  function openSignInPanel(){
@@ -1236,14 +1237,17 @@ async function refreshAccount(){if(!supabaseClient){currentUser=null;setAccountS
 const APP_AUTH_REDIRECT="https://momand609621.github.io/Afghan-app/";
 async function createAccount(){
  if(!supabaseClient){setAccountStatus("Account service is unavailable. Reload and try again.");return}
- const firstName=document.getElementById("firstName").value.trim(),lastName=document.getElementById("lastName").value.trim(),phone=document.getElementById("phone").value.trim(),email=document.getElementById("email").value.trim(),password=document.getElementById("password").value;
- if(!firstName||!lastName||!phone||!email||password.length<6){setAccountStatus("Complete all fields. Password must contain at least 6 characters.");return}
- setAccountStatus("Creating your account and sending the email confirmation…");
+ const firstName=document.getElementById("firstName").value.trim(),lastName=document.getElementById("lastName").value.trim(),email=document.getElementById("email").value.trim();
+ if(!firstName||!lastName||!email){setAccountStatus("Enter your first name, last name, and email.");return}
+ try{localStorage.setItem("afghan_pending_profile_name",JSON.stringify({first_name:firstName,last_name:lastName,display_name:(firstName+" "+lastName).trim()}))}catch(e){}
+ setAccountStatus("Sending your 6-digit account creation code…");
  try{
-  const {data,error}=await supabaseClient.auth.signUp({email,password,options:{emailRedirectTo:APP_AUTH_REDIRECT,data:{first_name:firstName,last_name:lastName,phone,display_name:(firstName+" "+lastName).trim()}}});
-  if(error){setAccountStatus("Sign-up error: "+error.message);return}
-  if(data.session){await refreshAccount();setAccountStatus("Account created and signed in.")}
-  else setAccountStatus("Account created. Check your email and tap the confirmation link to activate your account.");
+  const {error}=await supabaseClient.auth.signInWithOtp({email,options:{shouldCreateUser:true,emailRedirectTo:APP_AUTH_REDIRECT,data:{first_name:firstName,last_name:lastName,display_name:(firstName+" "+lastName).trim()}}});
+  if(error){setAccountStatus("Account creation error: "+error.message);return}
+  document.getElementById("emailCode").classList.remove("hidden");
+  document.getElementById("verifyCodeBtn").classList.remove("hidden");
+  document.getElementById("createAccountBtn").textContent="Resend code";
+  setAccountStatus("A 6-digit account creation code was requested. Check your email and enter it here.");
  }catch(e){setAccountStatus("Connection error: "+(e.message||"Please try again."))}
 }
 async function signIn(){
