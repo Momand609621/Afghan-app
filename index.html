@@ -1326,7 +1326,7 @@ function showAbout(){alert(words[lang].about)}
 
 
 /* Basic one-to-one audio calling using WebRTC and Supabase Realtime. */
-let activeVoiceCall=null, voiceCallSubscription=null, voiceSignalSubscription=null, voicePeer=null, voiceLocalStream=null, voiceRemoteDescriptionSet=false, voicePendingIce=[], voiceSeenSignals=new Set(), voiceMuted=false;
+let activeVoiceCall=null, voiceCallSubscription=null, voiceCallStatusSubscription=null, voiceSignalSubscription=null, voicePeer=null, voiceLocalStream=null, voiceRemoteDescriptionSet=false, voicePendingIce=[], voiceSeenSignals=new Set(), voiceMuted=false;
 const VOICE_ICE_SERVERS={iceServers:[{urls:"stun:stun.l.google.com:19302"}]};
 function voiceStatus(message){const el=document.getElementById("voiceCallStatus");if(el)el.textContent=message}
 async function openFriends(){
@@ -1397,6 +1397,18 @@ async function respondFriendRequest(requestId,status,button){
  if(error){voiceStatus("Could not update request: "+error.message);button.disabled=false;return}
  voiceStatus(status==="accepted"?"Friend request accepted.":"Friend request declined.");await loadMyFriends();
 }
+async function subscribeVoiceCallStatus(){
+ if(!activeVoiceCall||voiceCallStatusSubscription)return;
+ const callId=activeVoiceCall.id;
+ voiceCallStatusSubscription=supabaseClient.channel("voice-call-status-"+callId)
+ .on("postgres_changes",{event:"UPDATE",schema:"public",table:"call_sessions",filter:"id=eq."+callId},payload=>{
+  const status=payload.new?.status;
+  if(!activeVoiceCall||activeVoiceCall.id!==callId)return;
+  if(status==="rejected"){voiceStatus("The other person declined the call.");cleanupVoiceCall(false)}
+  else if(status==="ended"){voiceStatus("The other person ended the call.");cleanupVoiceCall(false)}
+  else if(status==="accepted"&&activeVoiceCall.role==="caller"){voiceStatus("Your friend accepted. Connecting…")}
+ }).subscribe();
+}
 async function setupIncomingVoiceCalls(){
  if(!currentUser||!supabaseClient||voiceCallSubscription)return;
  voiceCallSubscription=supabaseClient.channel("voice-incoming-"+currentUser.id)
@@ -1423,6 +1435,7 @@ async function startVoiceCall(friendUserId,friendName){
   const {data:call,error}=await supabaseClient.from("call_sessions").insert({caller_id:currentUser.id,receiver_id:friendUserId,status:"ringing",call_type:"audio"}).select("id").single();
   if(error)throw error;
   activeVoiceCall={id:call.id,role:"caller",callerId:currentUser.id,receiverId:friendUserId};
+   await subscribeVoiceCallStatus();
   await prepareVoicePeer();
   await subscribeVoiceSignals();
   const offer=await voicePeer.createOffer();await voicePeer.setLocalDescription(offer);
@@ -1443,6 +1456,7 @@ async function prepareVoicePeer(){
 async function subscribeVoiceSignals(){
  if(!activeVoiceCall)return;
  if(voiceSignalSubscription){await supabaseClient.removeChannel(voiceSignalSubscription);voiceSignalSubscription=null}
+  if(voiceCallStatusSubscription){await supabaseClient.removeChannel(voiceCallStatusSubscription);voiceCallStatusSubscription=null}
  voiceSeenSignals=new Set();voicePendingIce=[];voiceRemoteDescriptionSet=false;
  voiceSignalSubscription=supabaseClient.channel("voice-signals-"+activeVoiceCall.id)
  .on("postgres_changes",{event:"INSERT",schema:"public",table:"call_signals",filter:"call_id=eq."+activeVoiceCall.id},payload=>processVoiceSignal(payload.new))
@@ -1480,6 +1494,7 @@ async function acceptVoiceCall(){
  if(!activeVoiceCall||activeVoiceCall.role!=="receiver")return;
  try{
   const {error}=await supabaseClient.from("call_sessions").update({status:"accepted"}).eq("id",activeVoiceCall.id);if(error)throw error;
+   await subscribeVoiceCallStatus();
   document.getElementById("incomingVoiceCall").classList.add("hidden");
   await prepareVoicePeer();await subscribeVoiceSignals();
   voiceStatus("Connecting…");
