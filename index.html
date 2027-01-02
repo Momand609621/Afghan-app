@@ -748,7 +748,7 @@ header .brand{min-width:0;flex-wrap:nowrap}
 <section class="card" id="accountBox">
 <h2 id="accountTitle">Your account</h2>
 <p class="muted" id="accountHint">Create a free account or sign in to publish posts online.</p>
-<div class="formrow hidden" id="accountFields"><input id="firstName" autocomplete="given-name" placeholder="First name"><input id="lastName" autocomplete="family-name" placeholder="Last name"><input id="phone" type="tel" autocomplete="tel" placeholder="Phone number (include country code, e.g. +1)"><input id="email" type="email" autocomplete="email" placeholder="Email address"><input id="password" type="password" autocomplete="new-password" placeholder="Create password (6+ characters; sign-up only)"><input id="emailCode" inputmode="numeric" autocomplete="one-time-code" placeholder="Email confirmation code" class="hidden"></div>
+<div class="formrow hidden" id="accountFields"><input id="firstName" autocomplete="given-name" placeholder="First name"><input id="lastName" autocomplete="family-name" placeholder="Last name"><input id="phone" type="tel" autocomplete="tel" placeholder="Phone number (include country code, e.g. +1)"><input id="email" type="email" autocomplete="email" placeholder="Email address"><input id="password" type="password" autocomplete="new-password" placeholder="Create password (6+ characters; sign-up only)"><input id="emailCode" inputmode="numeric" autocomplete="one-time-code" placeholder="Enter 6-digit code" class="hidden"></div>
 <div class="actions"><button type="button" class="secondary" id="signupBtn" onclick="openSignUpFields()">Create account</button><button type="button" class="secondary" onclick="openSignInFields()" id="signinBtn">Sign in</button><button type="button" class="secondary hidden" onclick="createAccount()" id="createAccountBtn">Create account</button><button type="button" class="secondary hidden" onclick="signIn()" id="signInSubmitBtn">Send sign-in link/code</button><button type="button" class="secondary hidden" onclick="verifyEmailCode()" id="verifyCodeBtn">Verify code</button><button type="button" class="secondary hidden" onclick="cancelSignInFields()" id="cancelSigninBtn">Cancel</button><button type="button" class="secondary hidden" onclick="signOut()" id="signoutBtn">Sign out</button></div>
 <p class="muted" id="accountStatus" aria-live="polite">Connecting to the account service…</p>
 </section>
@@ -1249,18 +1249,18 @@ async function signIn(){
  const firstName=document.getElementById("firstName").value.trim(),lastName=document.getElementById("lastName").value.trim(),email=document.getElementById("email").value.trim();
  if(!firstName||!lastName||!email){setAccountStatus("Enter your first name, last name, and account email.");return}
  try{localStorage.setItem("afghan_pending_profile_name",JSON.stringify({first_name:firstName,last_name:lastName,display_name:(firstName+" "+lastName).trim()}))}catch(e){}
- setAccountStatus("Sending a secure one-time sign-in link/code…");
+ setAccountStatus("Sending your 6-digit sign-in code…");
  try{
   const {error}=await supabaseClient.auth.signInWithOtp({email,options:{shouldCreateUser:false,emailRedirectTo:APP_AUTH_REDIRECT}});
   if(error){setAccountStatus("Could not send sign-in email: "+error.message);return}
   document.getElementById("emailCode").classList.remove("hidden");
   document.getElementById("verifyCodeBtn").classList.remove("hidden");
-  setAccountStatus("Check your email. Open the secure sign-in link, or enter the one-time code if your email displays one.");
+  setAccountStatus("Check your email and enter the 6-digit code here. Do not open a sign-in link.");
  }catch(e){setAccountStatus("Connection error: "+(e.message||"Please try again."))}
 }
 async function verifyEmailCode(){
  const email=document.getElementById("email").value.trim(),token=document.getElementById("emailCode").value.trim();
- if(!email||!token){setAccountStatus("Enter the email and one-time confirmation code.");return}
+ if(!email||!token){setAccountStatus("Enter your email and the 6-digit confirmation code.");return}
  setAccountStatus("Verifying your one-time code…");
  try{
   const {data,error}=await supabaseClient.auth.verifyOtp({email,token,type:"email"});
