@@ -748,8 +748,8 @@ header .brand{min-width:0;flex-wrap:nowrap}
 <section class="card" id="accountBox">
 <h2 id="accountTitle">Your account</h2>
 <p class="muted" id="accountHint">Create a free account or sign in to publish posts online.</p>
-<div class="formrow hidden" id="accountFields"><input id="firstName" autocomplete="given-name" placeholder="First name"><input id="lastName" autocomplete="family-name" placeholder="Last name"><input id="email" type="email" autocomplete="email" placeholder="Email address"><input id="emailCode" inputmode="numeric" autocomplete="one-time-code" placeholder="Enter 6-digit code" class="hidden"></div>
-<div class="actions"><button type="button" class="secondary" id="signupBtn" onclick="openSignUpFields()">Create account</button><button type="button" class="secondary" onclick="openSignInFields()" id="signinBtn">Sign in</button><button type="button" class="secondary hidden" onclick="createAccount()" id="createAccountBtn">Create account</button><button type="button" class="secondary hidden" onclick="signIn()" id="signInSubmitBtn">Sign in</button><button type="button" class="secondary hidden" onclick="verifyEmailCode()" id="verifyCodeBtn">Verify code</button><button type="button" class="secondary hidden" onclick="cancelSignInFields()" id="cancelSigninBtn">Cancel</button><button type="button" class="secondary hidden" onclick="signOut()" id="signoutBtn">Sign out</button></div>
+<div class="formrow hidden" id="accountFields"><input id="firstName" autocomplete="given-name" placeholder="First name"><input id="lastName" autocomplete="family-name" placeholder="Last name"><input id="email" type="email" autocomplete="email" placeholder="Email address"> </div>
+<div class="actions"><button type="button" class="secondary" id="signupBtn" onclick="openSignUpFields()">Create account</button><button type="button" class="secondary" onclick="openSignInFields()" id="signinBtn">Sign in</button><button type="button" class="secondary hidden" onclick="createAccount()" id="createAccountBtn">Create account</button><button type="button" class="secondary hidden" onclick="signIn()" id="signInSubmitBtn">Sign in</button> <button type="button" class="secondary hidden" onclick="cancelSignInFields()" id="cancelSigninBtn">Cancel</button><button type="button" class="secondary hidden" onclick="signOut()" id="signoutBtn">Sign out</button></div>
 <p class="muted" id="accountStatus" aria-live="polite">Connecting to the account service…</p>
 </section>
 <section id="composer" class="card">
@@ -820,35 +820,32 @@ function openSignUpFields(){
  accountFormMode="signup";
  document.getElementById("accountFields").classList.remove("hidden");
  ["firstName","lastName","email"].forEach(id=>document.getElementById(id).classList.remove("hidden"));
-  ["phone","password"].forEach(id=>{const el=document.getElementById(id);if(el)el.classList.add("hidden")});
- document.getElementById("emailCode").classList.add("hidden");
+ ["phone","password"].forEach(id=>{const el=document.getElementById(id);if(el)el.classList.add("hidden")});
  document.getElementById("signupBtn").classList.add("hidden");
  document.getElementById("signinBtn").classList.add("hidden");
  document.getElementById("createAccountBtn").classList.remove("hidden");
  document.getElementById("signInSubmitBtn").classList.add("hidden");
- document.getElementById("verifyCodeBtn").classList.add("hidden");
  document.getElementById("cancelSigninBtn").classList.remove("hidden");
- document.getElementById("accountStatus").textContent="Enter your first name, last name, and email. We will send a 6-digit code to create your account.";
+ document.getElementById("accountStatus").textContent="Enter your first name, last name, and email. No email code or link is required.";
  document.getElementById("firstName").focus();
 }
 function openSignInFields(){
  accountFormMode="signin";
  document.getElementById("accountFields").classList.remove("hidden");
- ["phone","password","emailCode"].forEach(id=>document.getElementById(id).classList.add("hidden"));
- ["firstName","lastName"].forEach(id=>document.getElementById(id).classList.remove("hidden"));
+ ["phone","password"].forEach(id=>{const el=document.getElementById(id);if(el)el.classList.add("hidden")});
+ ["firstName","lastName","email"].forEach(id=>document.getElementById(id).classList.remove("hidden"));
  document.getElementById("signupBtn").classList.add("hidden");
  document.getElementById("signinBtn").classList.add("hidden");
  document.getElementById("createAccountBtn").classList.add("hidden");
  document.getElementById("signInSubmitBtn").classList.remove("hidden");
- document.getElementById("signInSubmitBtn").textContent="Send 6-digit code";
- document.getElementById("verifyCodeBtn").classList.add("hidden");
+ document.getElementById("signInSubmitBtn").textContent="Sign in";
  document.getElementById("cancelSigninBtn").classList.remove("hidden");
- document.getElementById("accountStatus").textContent="Enter your first name, last name, and account email. We will send a 6-digit sign-in code.";
+ document.getElementById("accountStatus").textContent="Enter your first name, last name, and email to continue without an email code or link.";
  document.getElementById("email").focus();
 }
 function cancelSignInFields(){
  document.getElementById("accountFields").classList.add("hidden");
- ["createAccountBtn","signInSubmitBtn","verifyCodeBtn","cancelSigninBtn"].forEach(id=>document.getElementById(id).classList.add("hidden"));
+ ["createAccountBtn","signInSubmitBtn", "cancelSigninBtn"].forEach(id=>document.getElementById(id).classList.add("hidden"));
  document.getElementById("signupBtn").classList.remove("hidden");
  document.getElementById("signinBtn").classList.remove("hidden");
  ["firstName","lastName","email","emailCode","phone","password"].forEach(id=>{const el=document.getElementById(id);if(el){el.value="";if(id!=="email")el.classList.add("hidden")}});
@@ -1233,48 +1230,34 @@ function closeMyProfile(){document.getElementById("myProfile").classList.add("hi
 function toggleMenu(){const panel=document.getElementById("menuPanel");const button=document.getElementById("menuButton");if(!panel||!button)return;const opening=panel.classList.contains("hidden");panel.classList.toggle("hidden",!opening);document.body.classList.toggle("menu-open",opening);button.setAttribute("aria-expanded",String(opening));button.textContent=opening?"✕ Close":"☰ Menu";}
 async function loadStoryCover(){const tile=document.querySelector(".story-add");const img=document.getElementById("storyAddCover");if(!tile||!img)return;const url=currentUser&&currentUser.user_metadata?currentUser.user_metadata.story_cover_url:"";if(url){img.src=url;tile.classList.add("has-cover")}else{img.removeAttribute("src");tile.classList.remove("has-cover")}}
 async function uploadStoryCover(event){const file=event.target.files&&event.target.files[0];event.target.value="";if(!file)return;if(!currentUser){alert("Please sign in first.");return}if(!file.type.startsWith("image/")){alert("Please choose an image.");return}if(file.size>8*1024*1024){alert("Image must be 8 MB or smaller.");return}const ext=(file.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"")||"jpg";const path=currentUser.id+"/cover-"+Date.now()+"."+ext;const {error:uploadError}=await supabaseClient.storage.from("stories").upload(path,file,{upsert:true,contentType:file.type});if(uploadError){alert("Photo upload failed: "+uploadError.message);return}const {data}=supabaseClient.storage.from("stories").getPublicUrl(path);const url=data.publicUrl;const {data:updated,error}=await supabaseClient.auth.updateUser({data:{story_cover_url:url}});if(error){alert("Could not save your photo: "+error.message);return}currentUser=updated.user||currentUser;await loadStoryCover();alert("Your Add Story photo has been updated.")}
-async function refreshAccount(){if(!supabaseClient){currentUser=null;setAccountStatus("Account service did not load. Please check your internet connection and reload.");return}const {data}=await supabaseClient.auth.getUser();currentUser=data.user||null;if(currentUser){try{const pending=JSON.parse(localStorage.getItem("afghan_pending_profile_name")||"null");if(pending&&pending.first_name&&pending.last_name){const saved=await supabaseClient.auth.updateUser({data:pending});if(!saved.error){currentUser={...currentUser,user_metadata:{...(currentUser.user_metadata||{}),...pending}};localStorage.removeItem("afghan_pending_profile_name")}}}catch(e){console.warn("Could not save profile name",e)}}syncGlobalDesignAccess();updateAccountButton();document.getElementById("signinBtn").classList.toggle("hidden",!!currentUser);document.getElementById("signupBtn").classList.toggle("hidden",!!currentUser);document.getElementById("signoutBtn").classList.toggle("hidden",!currentUser);if(currentUser){document.getElementById("accountFields").classList.add("hidden");["createAccountBtn","signInSubmitBtn","verifyCodeBtn","cancelSigninBtn"].forEach(id=>document.getElementById(id).classList.add("hidden"));setAccountStatus("Signed in as: "+getUserDisplayName(currentUser)+" ("+currentUser.email+")")}else{document.getElementById("accountFields").classList.add("hidden");["createAccountBtn","signInSubmitBtn","verifyCodeBtn","cancelSigninBtn"].forEach(id=>document.getElementById(id).classList.add("hidden"));document.getElementById("signinBtn").classList.remove("hidden");document.getElementById("signupBtn").classList.remove("hidden");setAccountStatus("Not signed in. Create an account or sign in.")}if(currentUser)loadOnlinePosts();loadStoryCover();loadStories()}
+async function refreshAccount(){if(!supabaseClient){currentUser=null;setAccountStatus("Account service did not load. Please check your internet connection and reload.");return}const {data}=await supabaseClient.auth.getUser();currentUser=data.user||null;if(currentUser){try{const pending=JSON.parse(localStorage.getItem("afghan_pending_profile_name")||"null");if(pending&&pending.first_name&&pending.last_name){const saved=await supabaseClient.auth.updateUser({data:pending});if(!saved.error){currentUser={...currentUser,user_metadata:{...(currentUser.user_metadata||{}),...pending}};localStorage.removeItem("afghan_pending_profile_name")}}}catch(e){console.warn("Could not save profile name",e)}}syncGlobalDesignAccess();updateAccountButton();document.getElementById("signinBtn").classList.toggle("hidden",!!currentUser);document.getElementById("signupBtn").classList.toggle("hidden",!!currentUser);document.getElementById("signoutBtn").classList.toggle("hidden",!currentUser);if(currentUser){document.getElementById("accountFields").classList.add("hidden");["createAccountBtn","signInSubmitBtn","verifyCodeBtn","cancelSigninBtn"].forEach(id=>document.getElementById(id).classList.add("hidden"));setAccountStatus("Signed in as: "+getUserDisplayName(currentUser)+" ("+(currentUser.email||currentUser.user_metadata?.profile_email||"guest account")+")")}else{document.getElementById("accountFields").classList.add("hidden");["createAccountBtn","signInSubmitBtn","verifyCodeBtn","cancelSigninBtn"].forEach(id=>document.getElementById(id).classList.add("hidden"));document.getElementById("signinBtn").classList.remove("hidden");document.getElementById("signupBtn").classList.remove("hidden");setAccountStatus("Not signed in. Create an account or sign in.")}if(currentUser)loadOnlinePosts();loadStoryCover();loadStories()}
+async function startDirectAccountSession(){
+ if(!supabaseClient){setAccountStatus("Account service is unavailable. Reload and try again.");return}
+ const firstName=document.getElementById("firstName").value.trim();
+ const lastName=document.getElementById("lastName").value.trim();
+ const email=document.getElementById("email").value.trim();
+ if(!firstName||!lastName||!email||!/^\\S+@\\S+\\.\\S+$/.test(email)){setAccountStatus("Enter a valid first name, last name, and email.");return}
+ const profile={first_name:firstName,last_name:lastName,display_name:(firstName+" "+lastName).trim(),profile_email:email};
+ setAccountStatus("Signing in…");
+ try{
+  let user=currentUser;
+  if(!user){
+   const {data,error}=await supabaseClient.auth.signInAnonymously({options:{data:profile}});
+   if(error)throw error;
+   user=data.user||null;
+  }
+  if(!user)throw new Error("Could not create a session.");
+  const {data,error}=await supabaseClient.auth.updateUser({data:profile});
+  if(error)throw error;
+  currentUser=data.user||user;
+  await refreshAccount();
+  setAccountStatus("Signed in as: "+getUserDisplayName(currentUser)+" ("+email+"). Email confirmation is off.");
+ }catch(e){setAccountStatus("Sign-in error: "+(e.message||"Please try again."))}
+}
 const APP_AUTH_REDIRECT="https://momand609621.github.io/Afghan-app/";
-async function createAccount(){
- if(!supabaseClient){setAccountStatus("Account service is unavailable. Reload and try again.");return}
- const firstName=document.getElementById("firstName").value.trim(),lastName=document.getElementById("lastName").value.trim(),email=document.getElementById("email").value.trim();
- if(!firstName||!lastName||!email){setAccountStatus("Enter your first name, last name, and email.");return}
- try{localStorage.setItem("afghan_pending_profile_name",JSON.stringify({first_name:firstName,last_name:lastName,display_name:(firstName+" "+lastName).trim()}))}catch(e){}
- setAccountStatus("Sending your 6-digit account creation code…");
- try{
-  const {error}=await supabaseClient.auth.signInWithOtp({email,options:{shouldCreateUser:true,emailRedirectTo:APP_AUTH_REDIRECT,data:{first_name:firstName,last_name:lastName,display_name:(firstName+" "+lastName).trim()}}});
-  if(error){setAccountStatus("Account creation error: "+error.message);return}
-  document.getElementById("emailCode").classList.remove("hidden");
-  document.getElementById("verifyCodeBtn").classList.remove("hidden");
-  document.getElementById("createAccountBtn").textContent="Resend code";
-  setAccountStatus("A 6-digit account creation code was requested. Check your email and enter it here.");
- }catch(e){setAccountStatus("Connection error: "+(e.message||"Please try again."))}
-}
-async function signIn(){
- if(!supabaseClient){setAccountStatus("Account service is unavailable. Reload and try again.");return}
- const firstName=document.getElementById("firstName").value.trim(),lastName=document.getElementById("lastName").value.trim(),email=document.getElementById("email").value.trim();
- if(!firstName||!lastName||!email){setAccountStatus("Enter your first name, last name, and account email.");return}
- try{localStorage.setItem("afghan_pending_profile_name",JSON.stringify({first_name:firstName,last_name:lastName,display_name:(firstName+" "+lastName).trim()}))}catch(e){}
- setAccountStatus("Sending your 6-digit sign-in code…");
- try{
-  const {error}=await supabaseClient.auth.signInWithOtp({email,options:{shouldCreateUser:false,emailRedirectTo:APP_AUTH_REDIRECT}});
-  if(error){setAccountStatus("Could not send sign-in code: "+error.message);return}
-  document.getElementById("emailCode").classList.remove("hidden");
-  document.getElementById("verifyCodeBtn").classList.remove("hidden");
-  document.getElementById("signInSubmitBtn").textContent="Resend code";
-  setAccountStatus("A sign-in code was requested. Check your email and enter the 6-digit code here. Do not use a sign-in link.");
- }catch(e){setAccountStatus("Connection error: "+(e.message||"Please try again."))}
-}
-async function verifyEmailCode(){
- const email=document.getElementById("email").value.trim(),token=document.getElementById("emailCode").value.trim();
- if(!email||!token){setAccountStatus("Enter your email and the 6-digit confirmation code.");return}
- setAccountStatus("Verifying your one-time code…");
- try{
-  const {data,error}=await supabaseClient.auth.verifyOtp({email,token,type:"email"});
-  if(error){setAccountStatus("Code verification failed: "+error.message);return}
-  currentUser=data.user||null;await refreshAccount();setAccountStatus("Email verified. Your first and last name have been saved to your profile.");
- }catch(e){setAccountStatus("Verification error: "+(e.message||"Please try again."))}
-}
+async function createAccount(){return startDirectAccountSession()}
+async function signIn(){return startDirectAccountSession()}
+
 async function signOut(){if(!supabaseClient){setAccountStatus("Account service is unavailable.");return}await supabaseClient.auth.signOut();await refreshAccount();loadOnlinePosts()}
 if(supabaseClient) supabaseClient.auth.onAuthStateChange(()=>{setTimeout(refreshAccount,0)})
 function expandComposer(){document.getElementById("postText").classList.add("expanded");document.getElementById("composerActions").classList.remove("hidden");document.getElementById("localNote").classList.remove("hidden")}function collapseComposer(){const field=document.getElementById("postText");if(!field.value.trim()){field.classList.remove("expanded");document.getElementById("localNote").classList.add("hidden")}}function showComposer(){const panel=document.getElementById("menuPanel");const button=document.getElementById("menuButton");panel.classList.remove("hidden");button.setAttribute("aria-expanded","true");button.textContent="✕ Close";document.getElementById("postText").focus()}
