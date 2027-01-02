@@ -660,7 +660,7 @@ header .brand{min-width:0;flex-wrap:nowrap}
 <div class="stripe"></div>
 <main class="wrap">
 <div id="menuPanel" class="menuPanel hidden">
-<div class="actions" style="justify-content:flex-start"><button type="button" class="secondary" onclick="openSettings()">⚙ Settings / تنظیمات</button><button type="button" id="globalDesignMenuBtn" onclick="openGlobalDesign()">🌍 Global App Design</button><button type="button" class="secondary" onclick="openMyProfile()">👤 My Profile / زما پروفایل</button><button type="button" class="secondary" onclick="closeMyProfile()">✕ Close profile</button><button type="button" class="secondary" onclick="openVoiceCalls()">📞 Voice Calls / غږیز زنګ</button></div>
+<div class="actions" style="justify-content:flex-start"><button type="button" class="secondary" onclick="openSettings()">⚙ Settings / تنظیمات</button><button type="button" id="globalDesignMenuBtn" onclick="openGlobalDesign()">🌍 Global App Design</button><button type="button" class="secondary" onclick="openMyProfile()">👤 My Profile / زما پروفایل</button><button type="button" class="secondary" onclick="closeMyProfile()">✕ Close profile</button><button type="button" class="secondary" onclick="openFriends()">👥 Friends / ملګري</button><button type="button" class="secondary" onclick="openVoiceCalls()">📞 Voice Calls / غږیز زنګ</button></div>
 <section id="settingsHub" class="settings-card hidden">
 <h2>⚙ Settings / تنظیمات</h2>
 <p class="settings-help">All profile editing and design options are organized here. Personal changes apply only to your own profile and posts.</p>
@@ -788,11 +788,14 @@ header .brand{min-width:0;flex-wrap:nowrap}
 <div class="feed" id="feed"></div>
 
 
-<section id="voiceCallsPanel" class="settings-card hidden">
- <h2>📞 Voice Calls / غږیز زنګونه</h2>
- <p class="settings-help">Sign in and enter the email address of the person you want to call. Allow microphone access when asked. Voice calls only; video calling will be added later.</p>
- <div class="formrow"><input id="voiceCallEmail" type="email" placeholder="Friend's account email" autocomplete="email"><button type="button" onclick="startVoiceCall()">📞 Call</button></div>
- <div id="voiceCallStatus" class="notice" role="status">Ready to make a voice call.</div>
+<section id="friendsPanel" class="settings-card hidden">
+ <h2>👥 Friends / ملګري</h2>
+ <p class="settings-help">Search people by first and last name. Send a friend request; after they accept, you can call them. No email is needed.</p>
+ <div class="formrow"><input id="friendSearchInput" type="search" placeholder="Search by first or last name"><button type="button" onclick="searchFriends()">🔎 Search</button></div>
+ <div id="friendSearchResults"></div>
+ <div class="settings-row"><strong>Friend requests and friends</strong><button type="button" class="secondary" onclick="loadMyFriends()">↻ Refresh</button></div>
+ <div id="myFriendsList"></div>
+ <div id="voiceCallStatus" class="notice" role="status">Search for someone by name to add them as a friend.</div>
  <div id="incomingVoiceCall" class="settings-row hidden"><div><strong id="incomingVoiceCaller">Incoming voice call</strong><div class="settings-help">Someone is calling you.</div></div><div class="actions"><button type="button" onclick="acceptVoiceCall()">Accept</button><button type="button" class="secondary" onclick="rejectVoiceCall()">Decline</button></div></div>
  <div class="actions" style="justify-content:flex-start"><button type="button" id="muteVoiceCallBtn" class="secondary hidden" onclick="toggleVoiceMute()">Mute microphone</button><button type="button" id="endVoiceCallBtn" class="secondary hidden" onclick="endVoiceCall()">End call</button><button type="button" class="secondary" onclick="closeVoiceCalls()">Close</button></div>
  <audio id="remoteVoiceAudio" autoplay playsinline></audio>
@@ -1338,16 +1341,74 @@ function showAbout(){alert(words[lang].about)}
 let activeVoiceCall=null, voiceCallSubscription=null, voiceSignalSubscription=null, voicePeer=null, voiceLocalStream=null, voiceRemoteDescriptionSet=false, voicePendingIce=[], voiceSeenSignals=new Set(), voiceMuted=false;
 const VOICE_ICE_SERVERS={iceServers:[{urls:"stun:stun.l.google.com:19302"}]};
 function voiceStatus(message){const el=document.getElementById("voiceCallStatus");if(el)el.textContent=message}
-async function openVoiceCalls(){
+async function openFriends(){
  document.getElementById("settingsHub")?.classList.add("hidden");
  document.getElementById("globalDesignPanel")?.classList.add("hidden");
  document.getElementById("myProfile")?.classList.add("hidden");
- document.getElementById("voiceCallsPanel")?.classList.remove("hidden");
- if(!await ensureSignedIn()){voiceStatus("Please sign in before making or receiving calls.");return}
+ document.getElementById("voiceCallsPanel")?.classList.add("hidden");
+ document.getElementById("friendsPanel")?.classList.remove("hidden");
+ if(!await ensureSignedIn()){voiceStatus("Please sign in to search for friends.");return}
  setupIncomingVoiceCalls();
- voiceStatus("Ready. Enter the email address of the person you want to call.");
+ await loadMyFriends();
 }
-function closeVoiceCalls(){document.getElementById("voiceCallsPanel")?.classList.add("hidden")}
+async function openVoiceCalls(){return openFriends()}
+function closeVoiceCalls(){document.getElementById("friendsPanel")?.classList.add("hidden")}
+function friendNode(tag,textValue,className){
+ const el=document.createElement(tag);if(textValue!==undefined)el.textContent=textValue;if(className)el.className=className;return el;
+}
+async function searchFriends(){
+ if(!await ensureSignedIn())return;
+ const query=document.getElementById("friendSearchInput").value.trim();
+ const root=document.getElementById("friendSearchResults");root.replaceChildren();
+ if(query.length<2){root.appendChild(friendNode("p","Enter at least two letters of a first or last name.","settings-help"));return}
+ const {data,error}=await supabaseClient.rpc("search_users_by_name",{p_query:query});
+ if(error){root.appendChild(friendNode("p","Search failed: "+error.message,"settings-help"));return}
+ if(!data||!data.length){root.appendChild(friendNode("p","No matching people found.","settings-help"));return}
+ data.forEach(person=>{
+  const row=friendNode("div",undefined,"settings-row");
+  row.appendChild(friendNode("strong",person.display_name||[person.first_name,person.last_name].filter(Boolean).join(" ")||"Community member"));
+  const btn=friendNode("button","➕ Add friend");btn.type="button";btn.onclick=()=>sendFriendRequest(person.user_id,btn);row.appendChild(btn);root.appendChild(row);
+ });
+}
+async function sendFriendRequest(userId,button){
+ if(!currentUser)return;
+ button.disabled=true;
+ const {error}=await supabaseClient.from("friend_requests").insert({requester_id:currentUser.id,addressee_id:userId,status:"pending"});
+ if(error){voiceStatus(error.code==="23505"?"A request already exists between these accounts.": "Could not send request: "+error.message);button.disabled=false;return}
+ button.textContent="Request sent";voiceStatus("Friend request sent.");await loadMyFriends();
+}
+async function loadMyFriends(){
+ if(!currentUser||!supabaseClient)return;
+ const root=document.getElementById("myFriendsList");if(!root)return;root.replaceChildren();
+ const {data,error}=await supabaseClient.rpc("get_my_friend_data");
+ if(error){root.appendChild(friendNode("p","Could not load friends: "+error.message,"settings-help"));return}
+ const rows=data||[];
+ const incoming=rows.filter(x=>x.status==="pending"&&x.addressee_id===currentUser.id);
+ const outgoing=rows.filter(x=>x.status==="pending"&&x.requester_id===currentUser.id);
+ const accepted=rows.filter(x=>x.status==="accepted");
+ if(!incoming.length&&!outgoing.length&&!accepted.length)root.appendChild(friendNode("p","No friend requests or friends yet.","settings-help"));
+ if(incoming.length){root.appendChild(friendNode("h3","Incoming requests"));incoming.forEach(item=>{
+  const row=friendNode("div",undefined,"settings-row");row.appendChild(friendNode("strong",item.requester_name||"Community member"));
+  const actions=friendNode("div",undefined,"actions");
+  const yes=friendNode("button","Accept");yes.onclick=()=>respondFriendRequest(item.request_id,"accepted",yes);
+  const no=friendNode("button","Decline","secondary");no.onclick=()=>respondFriendRequest(item.request_id,"rejected",no);
+  actions.append(yes,no);row.appendChild(actions);root.appendChild(row);
+ })}
+ if(outgoing.length){root.appendChild(friendNode("h3","Sent requests"));outgoing.forEach(item=>root.appendChild(friendNode("div",(item.addressee_name||"Community member")+" — Pending","settings-row")))}
+ if(accepted.length){root.appendChild(friendNode("h3","My friends"));accepted.forEach(item=>{
+  const isRequester=item.requester_id===currentUser.id;
+  const friendId=isRequester?item.addressee_id:item.requester_id;
+  const friendName=isRequester?item.addressee_name:item.requester_name;
+  const row=friendNode("div",undefined,"settings-row");row.appendChild(friendNode("strong",friendName||"Friend"));
+  const call=friendNode("button","📞 Call");call.onclick=()=>startVoiceCall(friendId,friendName||"friend");row.appendChild(call);root.appendChild(row);
+ })}
+}
+async function respondFriendRequest(requestId,status,button){
+ button.disabled=true;
+ const {error}=await supabaseClient.from("friend_requests").update({status,updated_at:new Date().toISOString()}).eq("id",requestId).eq("addressee_id",currentUser.id);
+ if(error){voiceStatus("Could not update request: "+error.message);button.disabled=false;return}
+ voiceStatus(status==="accepted"?"Friend request accepted.":"Friend request declined.");await loadMyFriends();
+}
 async function setupIncomingVoiceCalls(){
  if(!currentUser||!supabaseClient||voiceCallSubscription)return;
  voiceCallSubscription=supabaseClient.channel("voice-incoming-"+currentUser.id)
@@ -1355,31 +1416,32 @@ async function setupIncomingVoiceCalls(){
   const call=payload.new;if(!call||call.status!=="ringing"||activeVoiceCall)return;
   activeVoiceCall={id:call.id,role:"receiver",callerId:call.caller_id,receiverId:call.receiver_id};
   document.getElementById("incomingVoiceCall").classList.remove("hidden");
-  document.getElementById("incomingVoiceCaller").textContent="Incoming voice call";
+  document.getElementById("incomingVoiceCaller").textContent="Incoming voice call from a friend";
   document.getElementById("voiceCallsPanel").classList.remove("hidden");
   voiceStatus("Incoming voice call. Accept or decline.");
  }).subscribe();
 }
-async function startVoiceCall(){
+async function startVoiceCall(friendUserId,friendName){
  if(!await ensureSignedIn()){voiceStatus("Please sign in first.");return}
  if(activeVoiceCall){voiceStatus("A call is already active.");return}
- const email=document.getElementById("voiceCallEmail").value.trim().toLowerCase();
- if(!email){voiceStatus("Enter the other person's account email.");return}
+ if(!friendUserId){voiceStatus("Choose one of your accepted friends.");return}
  if(!navigator.mediaDevices?.getUserMedia||!window.RTCPeerConnection){voiceStatus("Voice calling needs a supported browser and microphone permission.");return}
- voiceStatus("Finding that account…");
- const {data:matches,error:lookupError}=await supabaseClient.rpc("find_user_for_call",{p_email:email});
- if(lookupError||!matches||!matches.length){voiceStatus(lookupError?"Could not find account: "+lookupError.message:"No account found with that email.");return}
- const other=matches[0];
  try{
-  const {data:call,error}=await supabaseClient.from("call_sessions").insert({caller_id:currentUser.id,receiver_id:other.user_id,status:"ringing",call_type:"audio"}).select("id").single();
+  const {data:friendRows,error:friendError}=await supabaseClient.rpc("get_my_friend_data");
+  if(friendError)throw friendError;
+  const isFriend=(friendRows||[]).some(x=>x.status==="accepted"&&((x.requester_id===currentUser.id&&x.addressee_id===friendUserId)||(x.addressee_id===currentUser.id&&x.requester_id===friendUserId)));
+  if(!isFriend){voiceStatus("You can only call an accepted friend.");return}
+  voiceStatus("Starting voice call…");
+  const {data:call,error}=await supabaseClient.from("call_sessions").insert({caller_id:currentUser.id,receiver_id:friendUserId,status:"ringing",call_type:"audio"}).select("id").single();
   if(error)throw error;
-  activeVoiceCall={id:call.id,role:"caller",callerId:currentUser.id,receiverId:other.user_id};
+  activeVoiceCall={id:call.id,role:"caller",callerId:currentUser.id,receiverId:friendUserId};
   await prepareVoicePeer();
   await subscribeVoiceSignals();
   const offer=await voicePeer.createOffer();await voicePeer.setLocalDescription(offer);
   await sendVoiceSignal("offer",voicePeer.localDescription);
   document.getElementById("endVoiceCallBtn").classList.remove("hidden");
-  voiceStatus("Calling "+(other.display_name||"user")+"… Keep this page open.");
+  document.getElementById("muteVoiceCallBtn").classList.remove("hidden");
+  voiceStatus("Calling "+friendName+"… Keep this page open.");
  }catch(e){voiceStatus("Could not start call: "+(e.message||e));await cleanupVoiceCall(true)}
 }
 async function prepareVoicePeer(){
@@ -1416,6 +1478,7 @@ async function processVoiceSignal(signal){
    for(const candidate of voicePendingIce.splice(0))await voicePeer.addIceCandidate(new RTCIceCandidate(candidate));
    const answer=await voicePeer.createAnswer();await voicePeer.setLocalDescription(answer);await sendVoiceSignal("answer",voicePeer.localDescription);
    document.getElementById("endVoiceCallBtn").classList.remove("hidden");
+   document.getElementById("muteVoiceCallBtn").classList.remove("hidden");
    voiceStatus("Connecting voice call…");
   }else if(signal.signal_type==="answer"&&activeVoiceCall.role==="caller"&&voicePeer&&!voicePeer.currentRemoteDescription){
    await voicePeer.setRemoteDescription(new RTCSessionDescription(signal.payload));voiceRemoteDescriptionSet=true;
