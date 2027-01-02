@@ -660,7 +660,7 @@ header .brand{min-width:0;flex-wrap:nowrap}
 <div class="stripe"></div>
 <main class="wrap">
 <div id="menuPanel" class="menuPanel hidden">
-<div class="actions" style="justify-content:flex-start"><button type="button" class="secondary" onclick="openSettings()">⚙ Settings / تنظیمات</button><button type="button" id="globalDesignMenuBtn" onclick="openGlobalDesign()">🌍 Global App Design</button><button type="button" class="secondary" onclick="openMyProfile()">👤 My Profile / زما پروفایل</button><button type="button" class="secondary" onclick="closeMyProfile()">✕ Close profile</button><button type="button" class="secondary" onclick="document.getElementById(\'friendsPanel\').classList.remove(\'hidden\');document.getElementById(\'menuPanel\').classList.add(\'hidden\');openFriends()">👥 Friends / ملګري</button><button type="button" class="secondary" onclick="openVoiceCalls()">📞 Voice Calls / غږیز زنګ</button></div>
+<div class="actions" style="justify-content:flex-start"><button type="button" class="secondary" onclick="openPeopleSearch()">🔎 Search People / د خلکو لټون</button><button type="button" class="secondary" onclick="openSettings()">⚙ Settings / تنظیمات</button><button type="button" id="globalDesignMenuBtn" onclick="openGlobalDesign()">🌍 Global App Design</button><button type="button" class="secondary" onclick="openMyProfile()">👤 My Profile / زما پروفایل</button><button type="button" class="secondary" onclick="closeMyProfile()">✕ Close profile</button><button type="button" class="secondary" onclick="document.getElementById(\'friendsPanel\').classList.remove(\'hidden\');document.getElementById(\'menuPanel\').classList.add(\'hidden\');openFriends()">👥 Friends / ملګري</button><button type="button" class="secondary" onclick="openVoiceCalls()">📞 Voice Calls / غږیز زنګ</button></div>
 <section id="settingsHub" class="settings-card hidden">
 <h2>⚙ Settings / تنظیمات</h2>
 <p class="settings-help">All profile editing and design options are organized here. Personal changes apply only to your own profile and posts.</p>
@@ -791,7 +791,7 @@ header .brand{min-width:0;flex-wrap:nowrap}
 <section id="friendsPanel" class="settings-card hidden">
  <h2>👥 Friends / ملګري</h2>
  <p class="settings-help">Search people by first and last name. Send a friend request; after they accept, you can call them. No email is needed.</p>
- <div class="formrow"><input id="friendSearchInput" type="search" placeholder="Search by first or last name"><button type="button" onclick="searchFriends()">🔎 Search</button></div>
+ <div class="formrow"><input id="friendSearchInput" type="search" placeholder="Enter person’s first or last name / د شخص نوم یا تخلص ولیکئ"><button type="button" onclick="searchFriends()">🔎 Search</button></div>
  <div id="friendSearchResults"></div>
  <div class="settings-row"><strong>Friend requests and friends</strong><button type="button" class="secondary" onclick="loadMyFriends()">↻ Refresh</button></div>
  <div id="myFriendsList"></div>
@@ -1340,6 +1340,7 @@ async function openFriends(){
  await loadMyFriends();
 }
 async function openVoiceCalls(){return openFriends()}
+async function openPeopleSearch(){document.getElementById("menuPanel")?.classList.add("hidden");await openFriends();document.getElementById("friendSearchInput")?.focus()}
 function closeVoiceCalls(){document.getElementById("friendsPanel")?.classList.add("hidden")}
 function friendNode(tag,textValue,className){
  const el=document.createElement(tag);if(textValue!==undefined)el.textContent=textValue;if(className)el.className=className;return el;
