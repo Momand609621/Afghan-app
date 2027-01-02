@@ -4,6 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#101b2d">
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Afghan App">
 <title>Afghan App — Connect the World</title>
 <style>
 :root{--bg:#008000;--panel:#142238;--panel2:#1b2d46;--text:#f4f7fb;--muted:#aab8ca;--green:#168b52;--red:#d83b45;--gold:#e4b84d}
@@ -1453,7 +1457,7 @@ function setupIncomingVoiceCalls(){
  if(voiceCallSubscription){supabaseClient.removeChannel(voiceCallSubscription);voiceCallSubscription=null}
  const userId=currentUser.id;
  voiceCallSubscription=supabaseClient.channel("voice-incoming-"+userId)
- .on("postgres_changes",{event:"INSERT",schema:"public",table:"call_sessions",filter:"receiver_id=eq."+userId},payload=>{if(currentUser?.id===userId)showIncomingVoiceCall(payload.new)})
+ .on("postgres_changes",{event:"INSERT",schema:"public",table:"call_sessions",filter:"receiver_id=eq."+userId},payload=>{if(currentUser?.id===userId){showIncomingVoiceCall(payload.new);showIncomingCallNotification(payload.new)}})
  .subscribe(status=>{if(status==="CHANNEL_ERROR"||status==="TIMED_OUT")voiceStatus("Incoming call service is disconnected. Keep the app open and refresh.");});
  supabaseClient.from("call_sessions").select("id,caller_id,receiver_id,status").eq("receiver_id",userId).eq("status","ringing").order("created_at",{ascending:false}).limit(1).then(({data,error})=>{if(error)console.warn("Could not check missed incoming calls",error);else if(currentUser?.id===userId&&data?.[0])showIncomingVoiceCall(data[0])});
 }
@@ -1565,6 +1569,23 @@ async function cleanupVoiceCall(updateStatus){
  if(updateStatus&&old)voiceStatus("Call setup stopped.");
 }
 
+// Register the Afghan App service worker for installable PWA support.
+let afghanServiceWorkerRegistration=null;
+if("serviceWorker" in navigator){
+ window.addEventListener("load",()=>{
+  navigator.serviceWorker.register("./sw.js").then(reg=>{afghanServiceWorkerRegistration=reg;})
+   .catch(err=>console.warn("Service worker registration failed",err));
+ });
+}
+async function showIncomingCallNotification(call){
+ try{
+  if(!("Notification" in window)||Notification.permission!=="granted")return;
+  const reg=afghanServiceWorkerRegistration||("serviceWorker" in navigator?await navigator.serviceWorker.ready:null);
+  if(reg?.showNotification){
+   await reg.showNotification("Incoming Afghan App call",{body:"A friend is calling you. Open Afghan App to answer.",tag:"afghan-call-"+call.id,renotify:true,requireInteraction:true,data:{url:"./"}});
+  }
+ }catch(e){console.warn("Could not show incoming call notification",e)}
+}
 applyGlobalDesign(readGlobalDesign());
 renderPosts();
 refreshAccount();
