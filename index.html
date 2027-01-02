@@ -660,7 +660,7 @@ header .brand{min-width:0;flex-wrap:nowrap}
 <div class="stripe"></div>
 <main class="wrap">
 <div id="menuPanel" class="menuPanel hidden">
-<div class="actions" style="justify-content:flex-start"><button type="button" class="secondary" onclick="openSettings()">⚙ Settings / تنظیمات</button><button type="button" id="globalDesignMenuBtn" onclick="openGlobalDesign()">🌍 Global App Design</button><button type="button" class="secondary" onclick="openMyProfile()">👤 My Profile / زما پروفایل</button><button type="button" class="secondary" onclick="closeMyProfile()">✕ Close profile</button></div>
+<div class="actions" style="justify-content:flex-start"><button type="button" class="secondary" onclick="openSettings()">⚙ Settings / تنظیمات</button><button type="button" id="globalDesignMenuBtn" onclick="openGlobalDesign()">🌍 Global App Design</button><button type="button" class="secondary" onclick="openMyProfile()">👤 My Profile / زما پروفایل</button><button type="button" class="secondary" onclick="closeMyProfile()">✕ Close profile</button><button type="button" class="secondary" onclick="openVoiceCalls()">📞 Voice Calls / غږیز زنګ</button></div>
 <section id="settingsHub" class="settings-card hidden">
 <h2>⚙ Settings / تنظیمات</h2>
 <p class="settings-help">All profile editing and design options are organized here. Personal changes apply only to your own profile and posts.</p>
@@ -786,6 +786,17 @@ header .brand{min-width:0;flex-wrap:nowrap}
 
 <section id="feedSection" aria-hidden="true"></section>
 <div class="feed" id="feed"></div>
+
+
+<section id="voiceCallsPanel" class="settings-card hidden">
+ <h2>📞 Voice Calls / غږیز زنګونه</h2>
+ <p class="settings-help">Sign in and enter the email address of the person you want to call. Allow microphone access when asked. Voice calls only; video calling will be added later.</p>
+ <div class="formrow"><input id="voiceCallEmail" type="email" placeholder="Friend's account email" autocomplete="email"><button type="button" onclick="startVoiceCall()">📞 Call</button></div>
+ <div id="voiceCallStatus" class="notice" role="status">Ready to make a voice call.</div>
+ <div id="incomingVoiceCall" class="settings-row hidden"><div><strong id="incomingVoiceCaller">Incoming voice call</strong><div class="settings-help">Someone is calling you.</div></div><div class="actions"><button type="button" onclick="acceptVoiceCall()">Accept</button><button type="button" class="secondary" onclick="rejectVoiceCall()">Decline</button></div></div>
+ <div class="actions" style="justify-content:flex-start"><button type="button" id="muteVoiceCallBtn" class="secondary hidden" onclick="toggleVoiceMute()">Mute microphone</button><button type="button" id="endVoiceCallBtn" class="secondary hidden" onclick="endVoiceCall()">End call</button><button type="button" class="secondary" onclick="closeVoiceCalls()">Close</button></div>
+ <audio id="remoteVoiceAudio" autoplay playsinline></audio>
+</section>
 
 </main>
 
@@ -1321,6 +1332,133 @@ async function publishPost(){
 }
 function showAbout(){alert(words[lang].about)}
 
+
+
+/* Basic one-to-one audio calling using WebRTC and Supabase Realtime. */
+let activeVoiceCall=null, voiceCallSubscription=null, voiceSignalSubscription=null, voicePeer=null, voiceLocalStream=null, voiceRemoteDescriptionSet=false, voicePendingIce=[], voiceSeenSignals=new Set(), voiceMuted=false;
+const VOICE_ICE_SERVERS={iceServers:[{urls:"stun:stun.l.google.com:19302"}]};
+function voiceStatus(message){const el=document.getElementById("voiceCallStatus");if(el)el.textContent=message}
+async function openVoiceCalls(){
+ document.getElementById("settingsHub")?.classList.add("hidden");
+ document.getElementById("globalDesignPanel")?.classList.add("hidden");
+ document.getElementById("myProfile")?.classList.add("hidden");
+ document.getElementById("voiceCallsPanel")?.classList.remove("hidden");
+ if(!await ensureSignedIn()){voiceStatus("Please sign in before making or receiving calls.");return}
+ setupIncomingVoiceCalls();
+ voiceStatus("Ready. Enter the email address of the person you want to call.");
+}
+function closeVoiceCalls(){document.getElementById("voiceCallsPanel")?.classList.add("hidden")}
+async function setupIncomingVoiceCalls(){
+ if(!currentUser||!supabaseClient||voiceCallSubscription)return;
+ voiceCallSubscription=supabaseClient.channel("voice-incoming-"+currentUser.id)
+ .on("postgres_changes",{event:"INSERT",schema:"public",table:"call_sessions",filter:"receiver_id=eq."+currentUser.id},async payload=>{
+  const call=payload.new;if(!call||call.status!=="ringing"||activeVoiceCall)return;
+  activeVoiceCall={id:call.id,role:"receiver",callerId:call.caller_id,receiverId:call.receiver_id};
+  document.getElementById("incomingVoiceCall").classList.remove("hidden");
+  document.getElementById("incomingVoiceCaller").textContent="Incoming voice call";
+  document.getElementById("voiceCallsPanel").classList.remove("hidden");
+  voiceStatus("Incoming voice call. Accept or decline.");
+ }).subscribe();
+}
+async function startVoiceCall(){
+ if(!await ensureSignedIn()){voiceStatus("Please sign in first.");return}
+ if(activeVoiceCall){voiceStatus("A call is already active.");return}
+ const email=document.getElementById("voiceCallEmail").value.trim().toLowerCase();
+ if(!email){voiceStatus("Enter the other person's account email.");return}
+ if(!navigator.mediaDevices?.getUserMedia||!window.RTCPeerConnection){voiceStatus("Voice calling needs a supported browser and microphone permission.");return}
+ voiceStatus("Finding that account…");
+ const {data:matches,error:lookupError}=await supabaseClient.rpc("find_user_for_call",{p_email:email});
+ if(lookupError||!matches||!matches.length){voiceStatus(lookupError?"Could not find account: "+lookupError.message:"No account found with that email.");return}
+ const other=matches[0];
+ try{
+  const {data:call,error}=await supabaseClient.from("call_sessions").insert({caller_id:currentUser.id,receiver_id:other.user_id,status:"ringing",call_type:"audio"}).select("id").single();
+  if(error)throw error;
+  activeVoiceCall={id:call.id,role:"caller",callerId:currentUser.id,receiverId:other.user_id};
+  await prepareVoicePeer();
+  await subscribeVoiceSignals();
+  const offer=await voicePeer.createOffer();await voicePeer.setLocalDescription(offer);
+  await sendVoiceSignal("offer",voicePeer.localDescription);
+  document.getElementById("endVoiceCallBtn").classList.remove("hidden");
+  voiceStatus("Calling "+(other.display_name||"user")+"… Keep this page open.");
+ }catch(e){voiceStatus("Could not start call: "+(e.message||e));await cleanupVoiceCall(true)}
+}
+async function prepareVoicePeer(){
+ voiceLocalStream=await navigator.mediaDevices.getUserMedia({audio:true,video:false});
+ voicePeer=new RTCPeerConnection(VOICE_ICE_SERVERS);
+ voiceLocalStream.getTracks().forEach(track=>voicePeer.addTrack(track,voiceLocalStream));
+ voicePeer.ontrack=event=>{const audio=document.getElementById("remoteVoiceAudio");audio.srcObject=event.streams[0];audio.play().catch(()=>{})};
+ voicePeer.onicecandidate=event=>{if(event.candidate&&activeVoiceCall)sendVoiceSignal("ice",event.candidate.toJSON()).catch(e=>console.warn("ICE send failed",e))};
+ voicePeer.onconnectionstatechange=()=>{if(!voicePeer)return;const state=voicePeer.connectionState;if(state==="connected")voiceStatus("Voice call connected.");else if(state==="failed")voiceStatus("Connection failed. Check internet and try again.");else if(state==="disconnected")voiceStatus("Call connection interrupted…")};
+}
+async function subscribeVoiceSignals(){
+ if(!activeVoiceCall)return;
+ if(voiceSignalSubscription){await supabaseClient.removeChannel(voiceSignalSubscription);voiceSignalSubscription=null}
+ voiceSeenSignals=new Set();voicePendingIce=[];voiceRemoteDescriptionSet=false;
+ voiceSignalSubscription=supabaseClient.channel("voice-signals-"+activeVoiceCall.id)
+ .on("postgres_changes",{event:"INSERT",schema:"public",table:"call_signals",filter:"call_id=eq."+activeVoiceCall.id},payload=>processVoiceSignal(payload.new))
+ .subscribe();
+ const {data,error}=await supabaseClient.from("call_signals").select("*").eq("call_id",activeVoiceCall.id).order("created_at",{ascending:true});
+ if(error)throw error;(data||[]).forEach(row=>processVoiceSignal(row));
+}
+async function sendVoiceSignal(type,payload){
+ if(!activeVoiceCall||!currentUser)return;
+ const {error}=await supabaseClient.from("call_signals").insert({call_id:activeVoiceCall.id,sender_id:currentUser.id,signal_type:type,payload});
+ if(error)throw error;
+}
+async function processVoiceSignal(signal){
+ if(!signal||!activeVoiceCall||signal.call_id!==activeVoiceCall.id||signal.sender_id===currentUser?.id||voiceSeenSignals.has(signal.id))return;
+ voiceSeenSignals.add(signal.id);
+ try{
+  if(signal.signal_type==="offer"&&activeVoiceCall.role==="receiver"){
+   if(!voicePeer)await prepareVoicePeer();
+   if(!voiceSignalSubscription)await subscribeVoiceSignals();
+   await voicePeer.setRemoteDescription(new RTCSessionDescription(signal.payload));voiceRemoteDescriptionSet=true;
+   for(const candidate of voicePendingIce.splice(0))await voicePeer.addIceCandidate(new RTCIceCandidate(candidate));
+   const answer=await voicePeer.createAnswer();await voicePeer.setLocalDescription(answer);await sendVoiceSignal("answer",voicePeer.localDescription);
+   document.getElementById("endVoiceCallBtn").classList.remove("hidden");
+   voiceStatus("Connecting voice call…");
+  }else if(signal.signal_type==="answer"&&activeVoiceCall.role==="caller"&&voicePeer&&!voicePeer.currentRemoteDescription){
+   await voicePeer.setRemoteDescription(new RTCSessionDescription(signal.payload));voiceRemoteDescriptionSet=true;
+   for(const candidate of voicePendingIce.splice(0))await voicePeer.addIceCandidate(new RTCIceCandidate(candidate));
+  }else if(signal.signal_type==="ice"&&voicePeer){
+   if(voiceRemoteDescriptionSet)await voicePeer.addIceCandidate(new RTCIceCandidate(signal.payload));else voicePendingIce.push(signal.payload);
+  }
+ }catch(e){console.error("Voice signal error",e);voiceStatus("Call setup problem: "+(e.message||e))}
+}
+async function acceptVoiceCall(){
+ if(!activeVoiceCall||activeVoiceCall.role!=="receiver")return;
+ try{
+  const {error}=await supabaseClient.from("call_sessions").update({status:"accepted"}).eq("id",activeVoiceCall.id);if(error)throw error;
+  document.getElementById("incomingVoiceCall").classList.add("hidden");
+  await prepareVoicePeer();await subscribeVoiceSignals();
+  voiceStatus("Connecting…");
+ }catch(e){voiceStatus("Could not accept call: "+(e.message||e));await cleanupVoiceCall(true)}
+}
+async function rejectVoiceCall(){
+ if(!activeVoiceCall)return;
+ await supabaseClient.from("call_sessions").update({status:"rejected"}).eq("id",activeVoiceCall.id);
+ await cleanupVoiceCall(false);voiceStatus("Call declined.");
+}
+function toggleVoiceMute(){
+ if(!voiceLocalStream)return;voiceMuted=!voiceMuted;voiceLocalStream.getAudioTracks().forEach(t=>t.enabled=!voiceMuted);
+ const btn=document.getElementById("muteVoiceCallBtn");if(btn)btn.textContent=voiceMuted?"Unmute microphone":"Mute microphone";
+}
+async function endVoiceCall(){
+ if(activeVoiceCall)await supabaseClient.from("call_sessions").update({status:"ended"}).eq("id",activeVoiceCall.id);
+ await cleanupVoiceCall(false);voiceStatus("Call ended.");
+}
+async function cleanupVoiceCall(updateStatus){
+ const old=activeVoiceCall;activeVoiceCall=null;
+ if(voicePeer){voicePeer.ontrack=null;voicePeer.onicecandidate=null;voicePeer.close();voicePeer=null}
+ if(voiceLocalStream){voiceLocalStream.getTracks().forEach(t=>t.stop());voiceLocalStream=null}
+ const audio=document.getElementById("remoteVoiceAudio");if(audio){audio.pause();audio.srcObject=null}
+ if(voiceSignalSubscription){await supabaseClient.removeChannel(voiceSignalSubscription);voiceSignalSubscription=null}
+ document.getElementById("incomingVoiceCall")?.classList.add("hidden");
+ document.getElementById("endVoiceCallBtn")?.classList.add("hidden");
+ document.getElementById("muteVoiceCallBtn")?.classList.add("hidden");
+ voiceMuted=false;voicePendingIce=[];voiceSeenSignals.clear();
+ if(updateStatus&&old)voiceStatus("Call setup stopped.");
+}
 
 applyGlobalDesign(readGlobalDesign());
 renderPosts();
