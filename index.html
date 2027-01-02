@@ -790,6 +790,7 @@ header .brand{min-width:0;flex-wrap:nowrap}
 
 <section id="friendsPanel" class="settings-card hidden">
  <h2>👥 Friends / ملګري</h2>
+ <p id="friendsSignedInAs" class="settings-help">Checking signed-in account…</p>
  <p class="settings-help">Search people by first and last name. Send a friend request; after they accept, you can call them. No email is needed.</p>
  <div class="formrow"><input id="friendSearchInput" type="search" placeholder="Enter person’s first or last name / د شخص نوم یا تخلص ولیکئ"><button type="button" onclick="searchFriends()">🔎 Search</button></div>
  <div id="friendSearchResults"></div>
@@ -1353,7 +1354,8 @@ async function openFriends(){
  document.getElementById("myProfile")?.classList.add("hidden");
  document.getElementById("voiceCallsPanel")?.classList.add("hidden");
  document.getElementById("friendsPanel")?.classList.remove("hidden");
- if(!await ensureSignedIn()){voiceStatus("Please sign in to search for friends.");return}
+ if(!await ensureSignedIn()){document.getElementById("friendsSignedInAs").textContent="Not signed in. Please sign in first.";voiceStatus("Please sign in to search for friends.");return}
+ document.getElementById("friendsSignedInAs").textContent="Signed in as: "+(currentUser.email||"account");
  setupIncomingVoiceCalls();
  await loadMyFriends();
 }
@@ -1387,9 +1389,11 @@ async function sendFriendRequest(userId,button){
 async function loadMyFriends(){
  if(!currentUser||!supabaseClient)return;
  const root=document.getElementById("myFriendsList");if(!root)return;root.replaceChildren();
+ const identity=document.getElementById("friendsSignedInAs");if(identity)identity.textContent="Signed in as: "+(currentUser.email||"account")+" · Loading requests…";
  const {data,error}=await supabaseClient.rpc("get_my_friend_data");
- if(error){root.appendChild(friendNode("p","Could not load friends: "+error.message,"settings-help"));return}
+ if(error){if(identity)identity.textContent="Signed in as: "+(currentUser.email||"account")+" · Could not load requests.";root.appendChild(friendNode("p","Could not load friends: "+error.message,"settings-help"));return}
  const rows=data||[];
+ if(identity)identity.textContent="Signed in as: "+(currentUser.email||"account")+" · "+rows.filter(x=>x.status==="pending"&&x.addressee_id===currentUser.id).length+" incoming request(s).";
  const incoming=rows.filter(x=>x.status==="pending"&&x.addressee_id===currentUser.id);
  const outgoing=rows.filter(x=>x.status==="pending"&&x.requester_id===currentUser.id);
  const accepted=rows.filter(x=>x.status==="accepted");
