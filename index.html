@@ -1249,7 +1249,7 @@ function closeMyProfile(){document.getElementById("myProfile").classList.add("hi
 function toggleMenu(){const panel=document.getElementById("menuPanel");const button=document.getElementById("menuButton");if(!panel||!button)return;const opening=panel.classList.contains("hidden");panel.classList.toggle("hidden",!opening);document.body.classList.toggle("menu-open",opening);button.setAttribute("aria-expanded",String(opening));button.textContent=opening?"✕ Close":"☰ Menu";}
 async function loadStoryCover(){const tile=document.querySelector(".story-add");const img=document.getElementById("storyAddCover");if(!tile||!img)return;const url=currentUser&&currentUser.user_metadata?currentUser.user_metadata.story_cover_url:"";if(url){img.src=url;tile.classList.add("has-cover")}else{img.removeAttribute("src");tile.classList.remove("has-cover")}}
 async function uploadStoryCover(event){const file=event.target.files&&event.target.files[0];event.target.value="";if(!file)return;if(!currentUser){alert("Please sign in first.");return}if(!file.type.startsWith("image/")){alert("Please choose an image.");return}if(file.size>8*1024*1024){alert("Image must be 8 MB or smaller.");return}const ext=(file.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"")||"jpg";const path=currentUser.id+"/cover-"+Date.now()+"."+ext;const {error:uploadError}=await supabaseClient.storage.from("stories").upload(path,file,{upsert:true,contentType:file.type});if(uploadError){alert("Photo upload failed: "+uploadError.message);return}const {data}=supabaseClient.storage.from("stories").getPublicUrl(path);const url=data.publicUrl;const {data:updated,error}=await supabaseClient.auth.updateUser({data:{story_cover_url:url}});if(error){alert("Could not save your photo: "+error.message);return}currentUser=updated.user||currentUser;await loadStoryCover();alert("Your Add Story photo has been updated.")}
-async function refreshAccount(){if(!supabaseClient){currentUser=null;setAccountStatus("Account service did not load. Please check your internet connection and reload.");return}currentUser=await resolveAuthenticatedUser();if(currentUser){try{const pending=JSON.parse(localStorage.getItem("afghan_pending_profile_name")||"null");if(pending&&pending.first_name&&pending.last_name){const saved=await supabaseClient.auth.updateUser({data:pending});if(!saved.error){currentUser={...currentUser,user_metadata:{...(currentUser.user_metadata||{}),...pending}};localStorage.removeItem("afghan_pending_profile_name")}}}catch(e){console.warn("Could not save profile name",e)}}syncGlobalDesignAccess();updateAccountButton();document.getElementById("signinBtn").classList.toggle("hidden",!!currentUser);document.getElementById("signupBtn").classList.toggle("hidden",!!currentUser);document.getElementById("signoutBtn").classList.toggle("hidden",!currentUser);if(currentUser){document.getElementById("accountFields").classList.add("hidden");["createAccountBtn","signInSubmitBtn","cancelSigninBtn"].forEach(id=>document.getElementById(id).classList.add("hidden"));setAccountStatus("Signed in as: "+getUserDisplayName(currentUser)+" ("+(currentUser.email||currentUser.user_metadata?.profile_email||"guest account")+")")}else{document.getElementById("accountFields").classList.add("hidden");["createAccountBtn","signInSubmitBtn","cancelSigninBtn"].forEach(id=>document.getElementById(id).classList.add("hidden"));document.getElementById("signinBtn").classList.remove("hidden");document.getElementById("signupBtn").classList.remove("hidden");setAccountStatus("Not signed in. Create an account or sign in.")}if(currentUser)loadOnlinePosts();loadStoryCover();loadStories()}
+async function refreshAccount(){if(!supabaseClient){currentUser=null;setAccountStatus("Account service did not load. Please check your internet connection and reload.");return}currentUser=await resolveAuthenticatedUser();if(currentUser){try{const pending=JSON.parse(localStorage.getItem("afghan_pending_profile_name")||"null");if(pending&&pending.first_name&&pending.last_name){const saved=await supabaseClient.auth.updateUser({data:pending});if(!saved.error){currentUser={...currentUser,user_metadata:{...(currentUser.user_metadata||{}),...pending}};localStorage.removeItem("afghan_pending_profile_name")}}}catch(e){console.warn("Could not save profile name",e)}}syncGlobalDesignAccess();updateAccountButton();document.getElementById("signinBtn").classList.toggle("hidden",!!currentUser);document.getElementById("signupBtn").classList.toggle("hidden",!!currentUser);document.getElementById("signoutBtn").classList.toggle("hidden",!currentUser);if(currentUser){document.getElementById("accountFields").classList.add("hidden");["createAccountBtn","signInSubmitBtn","cancelSigninBtn"].forEach(id=>document.getElementById(id).classList.add("hidden"));setAccountStatus("Signed in as: "+getUserDisplayName(currentUser)+" ("+(currentUser.email||currentUser.user_metadata?.profile_email||"guest account")+")")}else{document.getElementById("accountFields").classList.add("hidden");["createAccountBtn","signInSubmitBtn","cancelSigninBtn"].forEach(id=>document.getElementById(id).classList.add("hidden"));document.getElementById("signinBtn").classList.remove("hidden");document.getElementById("signupBtn").classList.remove("hidden");setAccountStatus("Not signed in. Create an account or sign in.")}if(currentUser){loadOnlinePosts();setupIncomingVoiceCalls()}else{if(voiceCallSubscription){supabaseClient.removeChannel(voiceCallSubscription);voiceCallSubscription=null}stopIncomingRingtone()}loadStoryCover();loadStories()}
 const APP_AUTH_REDIRECT="https://momand609621.github.io/Afghan-app/";
 async function requestEmailSignInLink(){
   if(!supabaseClient){setAccountStatus("Account service is unavailable. Reload and try again.");return}
@@ -1348,6 +1348,11 @@ function showAbout(){alert(words[lang].about)}
 
 /* Basic one-to-one audio calling using WebRTC and Supabase Realtime. */
 let activeVoiceCall=null, voiceCallSubscription=null, voiceCallStatusSubscription=null, voiceSignalSubscription=null, voicePeer=null, voiceLocalStream=null, voiceRemoteDescriptionSet=false, voicePendingIce=[], voiceSeenSignals=new Set(), voiceMuted=false;
+let voiceAudioContext=null,voiceRingtoneTimer=null;
+function unlockVoiceAudio(){try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;if(!voiceAudioContext)voiceAudioContext=new C();if(voiceAudioContext.state==="suspended")voiceAudioContext.resume().catch(()=>{})}catch(e){console.warn("Voice audio unavailable",e)}}
+function stopIncomingRingtone(){if(voiceRingtoneTimer){clearInterval(voiceRingtoneTimer);voiceRingtoneTimer=null}}
+function startIncomingRingtone(){unlockVoiceAudio();stopIncomingRingtone();const ring=()=>{if(!voiceAudioContext||voiceAudioContext.state!=="running")return;try{const now=voiceAudioContext.currentTime;[0,0.32].forEach(offset=>{const osc=voiceAudioContext.createOscillator(),gain=voiceAudioContext.createGain();osc.type="sine";osc.frequency.value=880;gain.gain.setValueAtTime(0.0001,now+offset);gain.gain.exponentialRampToValueAtTime(0.12,now+offset+0.025);gain.gain.setValueAtTime(0.12,now+offset+0.18);gain.gain.exponentialRampToValueAtTime(0.0001,now+offset+0.22);osc.connect(gain);gain.connect(voiceAudioContext.destination);osc.start(now+offset);osc.stop(now+offset+0.23)})}catch(e){console.warn("Could not play ringtone",e)}};ring();voiceRingtoneTimer=setInterval(ring,2200)}
+document.addEventListener("click",unlockVoiceAudio,{once:true});
 const VOICE_ICE_SERVERS={iceServers:[{urls:"stun:stun.l.google.com:19302"}]};
 function voiceStatus(message){const el=document.getElementById("voiceCallStatus");if(el)el.textContent=message}
 async function openFriends(){
@@ -1434,17 +1439,23 @@ async function subscribeVoiceCallStatus(){
   else if(status==="accepted"&&activeVoiceCall.role==="caller"){voiceStatus("Your friend accepted. Connecting…")}
  }).subscribe();
 }
-async function setupIncomingVoiceCalls(){
- if(!currentUser||!supabaseClient||voiceCallSubscription)return;
- voiceCallSubscription=supabaseClient.channel("voice-incoming-"+currentUser.id)
- .on("postgres_changes",{event:"INSERT",schema:"public",table:"call_sessions",filter:"receiver_id=eq."+currentUser.id},async payload=>{
-  const call=payload.new;if(!call||call.status!=="ringing"||activeVoiceCall)return;
-  activeVoiceCall={id:call.id,role:"receiver",callerId:call.caller_id,receiverId:call.receiver_id};
-  document.getElementById("incomingVoiceCall").classList.remove("hidden");
-  document.getElementById("incomingVoiceCaller").textContent="Incoming voice call from a friend";
-  document.getElementById("friendsPanel")?.classList.remove("hidden");
-  voiceStatus("Incoming voice call. Accept or decline.");
- }).subscribe();
+async function showIncomingVoiceCall(call){
+ if(!call||call.status!=="ringing"||activeVoiceCall)return;
+ activeVoiceCall={id:call.id,role:"receiver",callerId:call.caller_id,receiverId:call.receiver_id};
+ document.getElementById("incomingVoiceCall")?.classList.remove("hidden");
+ document.getElementById("incomingVoiceCaller").textContent="Incoming voice call from a friend";
+ document.getElementById("friendsPanel")?.classList.remove("hidden");
+ voiceStatus("Incoming voice call. Accept or decline.");
+ startIncomingRingtone();
+}
+function setupIncomingVoiceCalls(){
+ if(!currentUser||!supabaseClient)return;
+ if(voiceCallSubscription){supabaseClient.removeChannel(voiceCallSubscription);voiceCallSubscription=null}
+ const userId=currentUser.id;
+ voiceCallSubscription=supabaseClient.channel("voice-incoming-"+userId)
+ .on("postgres_changes",{event:"INSERT",schema:"public",table:"call_sessions",filter:"receiver_id=eq."+userId},payload=>{if(currentUser?.id===userId)showIncomingVoiceCall(payload.new)})
+ .subscribe(status=>{if(status==="CHANNEL_ERROR"||status==="TIMED_OUT")voiceStatus("Incoming call service is disconnected. Keep the app open and refresh.");});
+ supabaseClient.from("call_sessions").select("id,caller_id,receiver_id,status").eq("receiver_id",userId).eq("status","ringing").order("created_at",{ascending:false}).limit(1).then(({data,error})=>{if(error)console.warn("Could not check missed incoming calls",error);else if(currentUser?.id===userId&&data?.[0])showIncomingVoiceCall(data[0])});
 }
 async function startVoiceCall(friendUserId,friendName){
  if(!await ensureSignedIn()){voiceStatus("Please sign in first.");return}
@@ -1517,6 +1528,7 @@ async function processVoiceSignal(signal){
 }
 async function acceptVoiceCall(){
  if(!activeVoiceCall||activeVoiceCall.role!=="receiver")return;
+ unlockVoiceAudio();stopIncomingRingtone();
  try{
   const {error}=await supabaseClient.from("call_sessions").update({status:"accepted"}).eq("id",activeVoiceCall.id);if(error)throw error;
    await subscribeVoiceCallStatus();
@@ -1527,6 +1539,7 @@ async function acceptVoiceCall(){
 }
 async function rejectVoiceCall(){
  if(!activeVoiceCall)return;
+ stopIncomingRingtone();
  await supabaseClient.from("call_sessions").update({status:"rejected"}).eq("id",activeVoiceCall.id);
  await cleanupVoiceCall(false);voiceStatus("Call declined.");
 }
@@ -1539,6 +1552,7 @@ async function endVoiceCall(){
  await cleanupVoiceCall(false);voiceStatus("Call ended.");
 }
 async function cleanupVoiceCall(updateStatus){
+ stopIncomingRingtone();
  const old=activeVoiceCall;activeVoiceCall=null;
  if(voicePeer){voicePeer.ontrack=null;voicePeer.onicecandidate=null;voicePeer.close();voicePeer=null}
  if(voiceLocalStream){voiceLocalStream.getTracks().forEach(t=>t.stop());voiceLocalStream=null}
