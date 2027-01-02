@@ -833,17 +833,16 @@ function openSignUpFields(){
 function openSignInFields(){
  accountFormMode="signin";
  document.getElementById("accountFields").classList.remove("hidden");
- ["phone","emailCode"].forEach(id=>document.getElementById(id).classList.add("hidden"));["firstName","lastName","password"].forEach(id=>document.getElementById(id).classList.remove("hidden"));
- document.getElementById("password").placeholder="Password";
- document.getElementById("password").autocomplete="current-password";
+ ["phone","password","emailCode"].forEach(id=>document.getElementById(id).classList.add("hidden"));
+ ["firstName","lastName"].forEach(id=>document.getElementById(id).classList.remove("hidden"));
  document.getElementById("signupBtn").classList.add("hidden");
  document.getElementById("signinBtn").classList.add("hidden");
  document.getElementById("createAccountBtn").classList.add("hidden");
  document.getElementById("signInSubmitBtn").classList.remove("hidden");
- document.getElementById("signInSubmitBtn").textContent="Sign in";
+ document.getElementById("signInSubmitBtn").textContent="Send 6-digit code";
  document.getElementById("verifyCodeBtn").classList.add("hidden");
  document.getElementById("cancelSigninBtn").classList.remove("hidden");
- document.getElementById("accountStatus").textContent="Enter your first name, last name, email, and account password.";
+ document.getElementById("accountStatus").textContent="Enter your first name, last name, and account email. We will send a 6-digit sign-in code.";
  document.getElementById("email").focus();
 }
 function cancelSignInFields(){
@@ -1249,14 +1248,17 @@ async function createAccount(){
 }
 async function signIn(){
  if(!supabaseClient){setAccountStatus("Account service is unavailable. Reload and try again.");return}
- const firstName=document.getElementById("firstName").value.trim(),lastName=document.getElementById("lastName").value.trim(),email=document.getElementById("email").value.trim(),password=document.getElementById("password").value;
- if(!firstName||!lastName||!email||!password){setAccountStatus("Enter your first name, last name, email, and account password.");return}
+ const firstName=document.getElementById("firstName").value.trim(),lastName=document.getElementById("lastName").value.trim(),email=document.getElementById("email").value.trim();
+ if(!firstName||!lastName||!email){setAccountStatus("Enter your first name, last name, and account email.");return}
  try{localStorage.setItem("afghan_pending_profile_name",JSON.stringify({first_name:firstName,last_name:lastName,display_name:(firstName+" "+lastName).trim()}))}catch(e){}
- setAccountStatus("Signing in securely…");
+ setAccountStatus("Sending your 6-digit sign-in code…");
  try{
-  const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});
-  if(error){setAccountStatus("Sign-in failed: "+error.message);return}
-  currentUser=data.user||null;await refreshAccount();setAccountStatus("Signed in. Your profile name has been saved.");
+  const {error}=await supabaseClient.auth.signInWithOtp({email,options:{shouldCreateUser:false,emailRedirectTo:APP_AUTH_REDIRECT}});
+  if(error){setAccountStatus("Could not send sign-in code: "+error.message);return}
+  document.getElementById("emailCode").classList.remove("hidden");
+  document.getElementById("verifyCodeBtn").classList.remove("hidden");
+  document.getElementById("signInSubmitBtn").textContent="Resend code";
+  setAccountStatus("A sign-in code was requested. Check your email and enter the 6-digit code here. Do not use a sign-in link.");
  }catch(e){setAccountStatus("Connection error: "+(e.message||"Please try again."))}
 }
 async function verifyEmailCode(){
