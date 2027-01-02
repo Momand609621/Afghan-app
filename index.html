@@ -866,7 +866,7 @@ function renderPostItems(posts,rootId="feed",isProfile=false){
  const root=document.getElementById(rootId);if(!root)return;root.innerHTML="";
  if(!posts.length){const p=document.createElement("p");p.className="muted";p.textContent=words[lang].empty;root.appendChild(p);return}
  posts.slice().reverse().forEach((item,index,orderedPosts)=>{
-  const card=document.createElement("article");card.className="post";
+  const card=document.createElement("article");card.className="post";if(item.id)card.id="post-card-"+item.id;
   const head=document.createElement("div");head.className="posthead";
   const label=document.createElement("strong");label.textContent=item.author||words[lang].posted;
   const date=document.createElement("span");date.textContent=item.date||"";
@@ -908,13 +908,21 @@ function renderPostItems(posts,rootId="feed",isProfile=false){
 async function toggleReaction(postId,reaction){
  if(!supabaseClient){alert("Connection is not ready. Please reload the page.");return}
  if(!await ensureSignedIn()){openSignInPanel();return}
- const savedScrollY=window.scrollY;
  try{
   const existing=onlineReactions.find(x=>x.post_id===postId&&x.user_id===currentUser.id&&x.reaction===reaction);
   if(existing){const {error}=await supabaseClient.from("post_reactions").delete().eq("id",existing.id);if(error)throw error}
   else{const authorName=getUserDisplayName(currentUser);const {error}=await supabaseClient.from("post_reactions").insert({post_id:postId,user_id:currentUser.id,reaction,author_name:authorName});if(error)throw error}
-  await loadOnlinePosts();
-  requestAnimationFrame(()=>window.scrollTo({top:savedScrollY,behavior:"instant"}));
+  const {data,error}=await supabaseClient.from("post_reactions").select("id,post_id,user_id,reaction,author_name").eq("post_id",postId);
+  if(error)throw error;
+  onlineReactions=onlineReactions.filter(x=>x.post_id!==postId).concat(data||[]);
+  const card=document.getElementById("post-card-"+postId);
+  if(card){
+   const reactions=onlineReactions.filter(x=>x.post_id===postId);
+   const like=card.querySelector(".reaction-bar button:nth-child(1)");
+   const heart=card.querySelector(".reaction-bar button:nth-child(2)");
+   if(like)like.textContent="👍 Like ("+reactions.filter(x=>x.reaction==="like").length+")";
+   if(heart)heart.textContent="❤️ Heart ("+reactions.filter(x=>x.reaction==="heart").length+")";
+  }
  }catch(error){alert("Reaction failed: "+(error.message||"Please try again."))}
 }
 async function addOnlineComment(postId,value){
