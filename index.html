@@ -810,21 +810,28 @@ const SUPABASE_PUBLISHABLE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiO
 let supabaseClient = null;
 try { if (window.supabase && window.supabase.createClient) supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY); } catch (e) { console.error("Supabase initialization failed", e); }
 let currentUser = null;
-async function ensureSignedIn(){
- if(!supabaseClient)return false;
+async function resolveAuthenticatedUser(){
+ if(!supabaseClient)return null;
  try{
   const {data,error}=await supabaseClient.auth.getUser();
-  if(!error&&data.user){currentUser=data.user;return true}
-  console.warn("getUser did not return an authenticated user; checking the saved session",error||"No user returned");
- }catch(e){console.warn("getUser could not verify the session; checking the saved session",e)}
+  if(!error&&data.user)return data.user;
+  console.warn("Could not verify the current user; checking the saved session",error||"No user returned");
+ }catch(e){console.warn("Could not verify the current user; checking the saved session",e)}
  try{
   const {data,error}=await supabaseClient.auth.getSession();
   if(error)throw error;
-  const sessionUser=data.session?.user||null;
-  if(sessionUser){currentUser=sessionUser;return true}
- }catch(e){console.error("Could not read the saved sign-in session",e)}
- currentUser=null;
- return false;
+  let session=data.session||null;
+  if(!session)return null;
+  if(session.expires_at && session.expires_at*1000<Date.now()+60000){
+   const refreshed=await supabaseClient.auth.refreshSession();
+   if(!refreshed.error&&refreshed.data.session)session=refreshed.data.session;
+  }
+  return session.user||null;
+ }catch(e){console.error("Could not read or refresh the saved sign-in session",e);return null}
+}
+async function ensureSignedIn(){
+ currentUser=await resolveAuthenticatedUser();
+ return !!currentUser;
 }
 let accountFormMode="signin";
 function openSignUpFields(){
@@ -1241,7 +1248,7 @@ function closeMyProfile(){document.getElementById("myProfile").classList.add("hi
 function toggleMenu(){const panel=document.getElementById("menuPanel");const button=document.getElementById("menuButton");if(!panel||!button)return;const opening=panel.classList.contains("hidden");panel.classList.toggle("hidden",!opening);document.body.classList.toggle("menu-open",opening);button.setAttribute("aria-expanded",String(opening));button.textContent=opening?"✕ Close":"☰ Menu";}
 async function loadStoryCover(){const tile=document.querySelector(".story-add");const img=document.getElementById("storyAddCover");if(!tile||!img)return;const url=currentUser&&currentUser.user_metadata?currentUser.user_metadata.story_cover_url:"";if(url){img.src=url;tile.classList.add("has-cover")}else{img.removeAttribute("src");tile.classList.remove("has-cover")}}
 async function uploadStoryCover(event){const file=event.target.files&&event.target.files[0];event.target.value="";if(!file)return;if(!currentUser){alert("Please sign in first.");return}if(!file.type.startsWith("image/")){alert("Please choose an image.");return}if(file.size>8*1024*1024){alert("Image must be 8 MB or smaller.");return}const ext=(file.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"")||"jpg";const path=currentUser.id+"/cover-"+Date.now()+"."+ext;const {error:uploadError}=await supabaseClient.storage.from("stories").upload(path,file,{upsert:true,contentType:file.type});if(uploadError){alert("Photo upload failed: "+uploadError.message);return}const {data}=supabaseClient.storage.from("stories").getPublicUrl(path);const url=data.publicUrl;const {data:updated,error}=await supabaseClient.auth.updateUser({data:{story_cover_url:url}});if(error){alert("Could not save your photo: "+error.message);return}currentUser=updated.user||currentUser;await loadStoryCover();alert("Your Add Story photo has been updated.")}
-async function refreshAccount(){if(!supabaseClient){currentUser=null;setAccountStatus("Account service did not load. Please check your internet connection and reload.");return}const {data}=await supabaseClient.auth.getUser();currentUser=data.user||null;if(currentUser){try{const pending=JSON.parse(localStorage.getItem("afghan_pending_profile_name")||"null");if(pending&&pending.first_name&&pending.last_name){const saved=await supabaseClient.auth.updateUser({data:pending});if(!saved.error){currentUser={...currentUser,user_metadata:{...(currentUser.user_metadata||{}),...pending}};localStorage.removeItem("afghan_pending_profile_name")}}}catch(e){console.warn("Could not save profile name",e)}}syncGlobalDesignAccess();updateAccountButton();document.getElementById("signinBtn").classList.toggle("hidden",!!currentUser);document.getElementById("signupBtn").classList.toggle("hidden",!!currentUser);document.getElementById("signoutBtn").classList.toggle("hidden",!currentUser);if(currentUser){document.getElementById("accountFields").classList.add("hidden");["createAccountBtn","signInSubmitBtn","cancelSigninBtn"].forEach(id=>document.getElementById(id).classList.add("hidden"));setAccountStatus("Signed in as: "+getUserDisplayName(currentUser)+" ("+(currentUser.email||currentUser.user_metadata?.profile_email||"guest account")+")")}else{document.getElementById("accountFields").classList.add("hidden");["createAccountBtn","signInSubmitBtn","cancelSigninBtn"].forEach(id=>document.getElementById(id).classList.add("hidden"));document.getElementById("signinBtn").classList.remove("hidden");document.getElementById("signupBtn").classList.remove("hidden");setAccountStatus("Not signed in. Create an account or sign in.")}if(currentUser)loadOnlinePosts();loadStoryCover();loadStories()}
+async function refreshAccount(){if(!supabaseClient){currentUser=null;setAccountStatus("Account service did not load. Please check your internet connection and reload.");return}currentUser=await resolveAuthenticatedUser();if(currentUser){try{const pending=JSON.parse(localStorage.getItem("afghan_pending_profile_name")||"null");if(pending&&pending.first_name&&pending.last_name){const saved=await supabaseClient.auth.updateUser({data:pending});if(!saved.error){currentUser={...currentUser,user_metadata:{...(currentUser.user_metadata||{}),...pending}};localStorage.removeItem("afghan_pending_profile_name")}}}catch(e){console.warn("Could not save profile name",e)}}syncGlobalDesignAccess();updateAccountButton();document.getElementById("signinBtn").classList.toggle("hidden",!!currentUser);document.getElementById("signupBtn").classList.toggle("hidden",!!currentUser);document.getElementById("signoutBtn").classList.toggle("hidden",!currentUser);if(currentUser){document.getElementById("accountFields").classList.add("hidden");["createAccountBtn","signInSubmitBtn","cancelSigninBtn"].forEach(id=>document.getElementById(id).classList.add("hidden"));setAccountStatus("Signed in as: "+getUserDisplayName(currentUser)+" ("+(currentUser.email||currentUser.user_metadata?.profile_email||"guest account")+")")}else{document.getElementById("accountFields").classList.add("hidden");["createAccountBtn","signInSubmitBtn","cancelSigninBtn"].forEach(id=>document.getElementById(id).classList.add("hidden"));document.getElementById("signinBtn").classList.remove("hidden");document.getElementById("signupBtn").classList.remove("hidden");setAccountStatus("Not signed in. Create an account or sign in.")}if(currentUser)loadOnlinePosts();loadStoryCover();loadStories()}
 const APP_AUTH_REDIRECT="https://momand609621.github.io/Afghan-app/";
 async function requestEmailSignInLink(){
   if(!supabaseClient){setAccountStatus("Account service is unavailable. Reload and try again.");return}
